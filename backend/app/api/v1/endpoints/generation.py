@@ -2,69 +2,39 @@ from fastapi import APIRouter, Depends, HTTPException
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
-from app.db.models import Chunk, Document, DocumentStatus, Question, QuestionStatus
+from app.db.models import Question, QuestionStatus
 from app.db.session import get_db
 from app.schemas.generation import GenerationRequest, GenerationResponse
-from app.services.generation import generate_questions
-from app.services.generation.service import GenerationContext
+from app.services.generation import GenerationContext, active_provider, generate_questions
 from app.services.question_bank.deduplication import approved_pool, find_duplicate
-from app.services.retrieval import RetrievalCandidate, rank_candidates
+from app.services.retrieval import fetch_ranked_context
 
 
 router = APIRouter(tags=["generation"])
 
+NO_MATERIAL_DETAIL = (
+    "No ready study materials found. Upload a PDF, DOCX, or PPTX document under Study Materials "
+    "and wait for extraction to finish before generating questions."
+)
+
 
 @router.post("/generate", response_model=GenerationResponse, summary="Generate grounded questions")
 def generate(payload: GenerationRequest, db: Session = Depends(get_db)) -> GenerationResponse:
-    base_statement = (
-        select(Chunk)
-        .join(Document, Chunk.document_id == Document.id)
-        .where(Document.status == DocumentStatus.READY)
-    )
-    statement = base_statement
-    if payload.subject_id is not None:
-        statement = statement.where(Document.subject_id == payload.subject_id)
+    contexts = _retrieve_contexts(payload, db)
+    if not contexts:
+        raise HTTPException(status_code=404, detail=NO_MATERIAL_DETAIL)
 
-    chunks = []
-    if payload.unit and payload.unit.strip():
-        u = payload.unit.strip()
-        u_clean = u.lower().replace("unit", "").replace("-", "").replace("_", "").strip()
-        unit_filter = (
-            (Document.unit == u)
-            | (Document.unit.ilike(f"%{u}%"))
-        )
-        if u_clean:
-            unit_filter = unit_filter | (Document.unit.ilike(f"%{u_clean}%"))
-        
-        chunks = db.scalars(statement.where(unit_filter).order_by(Chunk.document_id, Chunk.index)).all()
-
-    if not chunks:
-        chunks = db.scalars(statement.order_by(Chunk.document_id, Chunk.index)).all()
-
-    if not chunks:
-        chunks = db.scalars(base_statement.order_by(Chunk.document_id, Chunk.index)).all()
-
-    if not chunks:
-        raise HTTPException(
-            status_code=404,
-            detail="No ready study materials found. Please upload a PDF/DOCX document in Study Materials first and wait for extraction to finish.",
-        )
-
-    candidates = [
-        RetrievalCandidate(chunk_id=str(chunk.id), text=chunk.text, embedding=chunk.embedding or [])
-        for chunk in chunks
-    ]
-    query = (payload.topic or payload.unit or "").strip()
-    ranked = rank_candidates(query, [], candidates, top_k=max(payload.count, 5), minimum_score=0)
-    contexts = [GenerationContext(chunk_id=int(result.candidate.chunk_id), text=result.candidate.text) for result in ranked]
     try:
         generated = generate_questions(payload, contexts)
     except RuntimeError as exc:
         raise HTTPException(status_code=502, detail=str(exc)) from exc
-    approved = approved_pool(list(db.scalars(select(Question)).all()))
+
+    # Compare against the approved bank and against what this batch has already produced,
+    # so one request cannot queue the same question twice.
+    seen = approved_pool(list(db.scalars(select(Question)).all()))
     persisted = []
     for item in generated:
-        duplicate = find_duplicate(item.question_text, approved)
+        duplicate = find_duplicate(item, seen)
         question = Question(
             subject_id=payload.subject_id,
             unit=payload.unit,
@@ -81,7 +51,32 @@ def generate(payload: GenerationRequest, db: Session = Depends(get_db)) -> Gener
         )
         db.add(question)
         db.flush()
+        seen.append(question)
         item.id = question.id
         persisted.append(item)
     db.commit()
-    return GenerationResponse(questions=persisted)
+    return GenerationResponse(questions=persisted, provider=active_provider())
+
+
+def _retrieve_contexts(payload: GenerationRequest, db: Session) -> list[GenerationContext]:
+    """Rank chunks by relevance, relaxing the floor rather than returning nothing."""
+
+    top_k = max(payload.count, 5)
+    outcome = fetch_ranked_context(
+        db,
+        subject_id=payload.subject_id,
+        unit=payload.unit,
+        topic=payload.topic,
+        top_k=top_k,
+        minimum_score=payload.minimum_score,
+    )
+    if not outcome.contexts and outcome.candidate_count:
+        outcome = fetch_ranked_context(
+            db,
+            subject_id=payload.subject_id,
+            unit=payload.unit,
+            topic=payload.topic,
+            top_k=top_k,
+            minimum_score=0.0,
+        )
+    return [GenerationContext(chunk_id=item.chunk_id, text=item.text) for item in outcome.contexts]

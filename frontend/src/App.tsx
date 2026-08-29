@@ -1,10 +1,12 @@
 import { useCallback, useEffect, useState } from "react";
 import { checkHealth } from "./api/health";
 import { getDocuments } from "./api/documents";
+import { getQuestions } from "./api/questions";
 import { AppShell, type AppView } from "./components/layout/AppShell";
 import { DashboardPage } from "./pages/DashboardPage";
 import { DocumentsPage } from "./pages/DocumentsPage";
 import { GenerationPage } from "./pages/GenerationPage";
+import { QuestionBankPage } from "./pages/QuestionBankPage";
 import { PaperBuilderPage } from "./pages/PaperBuilderPage";
 import { AuthPage } from "./pages/AuthPage";
 import type { DocumentRecord, UploadDocumentResult } from "./types/documents";
@@ -23,6 +25,7 @@ export default function App() {
   const [isLoadingDocuments, setIsLoadingDocuments] = useState(true);
   const [health, setHealth] = useState<ApiHealth>("checking");
   const [isRefreshing, setIsRefreshing] = useState(false);
+  const [pendingCount, setPendingCount] = useState(0);
 
   const loadDocuments = useCallback(async () => {
     setIsLoadingDocuments(true);
@@ -37,6 +40,14 @@ export default function App() {
     }
   }, []);
 
+  const loadPendingCount = useCallback(async () => {
+    try {
+      setPendingCount((await getQuestions({ status: "pending" })).length);
+    } catch {
+      setPendingCount(0);
+    }
+  }, []);
+
   const loadHealth = useCallback(async () => {
     try {
       await checkHealth();
@@ -48,9 +59,9 @@ export default function App() {
 
   const refreshWorkspace = useCallback(async () => {
     setIsRefreshing(true);
-    await Promise.all([loadDocuments(), loadHealth()]);
+    await Promise.all([loadDocuments(), loadHealth(), loadPendingCount()]);
     setIsRefreshing(false);
-  }, [loadDocuments, loadHealth]);
+  }, [loadDocuments, loadHealth, loadPendingCount]);
 
   useEffect(() => {
     void refreshWorkspace();
@@ -76,6 +87,7 @@ export default function App() {
       health={health}
       isRefreshing={isRefreshing}
       onNavigate={setActiveView}
+      pendingCount={pendingCount}
       onRefresh={() => void refreshWorkspace()}
       onLogout={handleLogout}
     >
@@ -94,7 +106,13 @@ export default function App() {
           onRetry={() => void refreshWorkspace()}
           onUploaded={handleUploaded}
         />
-      ) : activeView === "generation" ? <GenerationPage /> : <PaperBuilderPage onOpenQuestionBank={() => setActiveView("generation")} />}
+      ) : activeView === "generation" ? (
+        <GenerationPage onReviewed={() => void loadPendingCount()} />
+      ) : activeView === "review" ? (
+        <QuestionBankPage />
+      ) : (
+        <PaperBuilderPage onOpenQuestionBank={() => setActiveView("review")} />
+      )}
     </AppShell>
   );
 }

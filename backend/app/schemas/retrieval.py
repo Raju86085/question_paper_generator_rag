@@ -21,3 +21,7 @@ class RetrievedChunk(BaseModel):
 
 class RetrievalResponse(BaseModel):
     chunks: list[RetrievedChunk]
+    semantic_search_used: bool = Field(
+        default=False,
+        description="False when ranking fell back to keyword matching because no vectors were available.",
+    )

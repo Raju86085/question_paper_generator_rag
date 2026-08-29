@@ -1,6 +1,6 @@
 import type { ReactNode } from "react";
 
-export type AppView = "dashboard" | "documents" | "generation" | "paper";
+export type AppView = "dashboard" | "documents" | "generation" | "review" | "paper";
 
 interface AppShellProps {
   activeView: AppView;
@@ -9,6 +9,7 @@ interface AppShellProps {
   health: "checking" | "online" | "offline";
   isRefreshing: boolean;
   onNavigate: (view: AppView) => void;
+  pendingCount?: number;
   onRefresh: () => void;
   onLogout?: () => void;
 }
@@ -22,7 +23,8 @@ const healthLabels = {
 const viewTitles: Record<AppView, { title: string; subtitle: string }> = {
   dashboard: { title: "Dashboard Overview", subtitle: "System status & metrics" },
   documents: { title: "Study Materials", subtitle: "Document ingestion & text chunking" },
-  generation: { title: "Question Bank & Generation", subtitle: "AI-grounded questions & review queue" },
+  generation: { title: "Question Generation", subtitle: "Retrieval-grounded question drafting" },
+  review: { title: "Question Bank", subtitle: "Review, edit, approve & reject generated questions" },
   paper: { title: "Paper Blueprint Builder", subtitle: "Constraint-based exam paper assembly & export" },
 };
 
@@ -35,6 +37,7 @@ export function AppShell({
   onNavigate,
   onRefresh,
   onLogout,
+  pendingCount = 0,
 }: AppShellProps) {
   return (
     <div className="app-shell">
@@ -98,8 +101,23 @@ export function AppShell({
                 <line x1="12" y1="16" x2="12" y2="12"></line>
                 <line x1="12" y1="8" x2="12.01" y2="8"></line>
               </svg>
+              Generate
+            </span>
+          </button>
+
+          <button
+            className={activeView === "review" ? "nav-item is-active" : "nav-item"}
+            type="button"
+            onClick={() => onNavigate("review")}
+          >
+            <span className="nav-label">
+              <svg className="nav-icon" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
+                <path d="M9 11l3 3L22 4"></path>
+                <path d="M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11"></path>
+              </svg>
               Question Bank
             </span>
+            {pendingCount ? <span className="nav-count">{pendingCount}</span> : null}
           </button>
 
           <button

@@ -9,6 +9,17 @@ class EmbeddingUnavailableError(RuntimeError):
     """Raised when the local embedding stack has not been installed."""
 
 
+def embeddings_available() -> bool:
+    """Whether semantic search can run, checked without loading the model."""
+
+    from importlib.util import find_spec
+
+    try:
+        return find_spec("sentence_transformers") is not None
+    except (ImportError, ValueError):  # pragma: no cover - broken installation
+        return False
+
+
 class LocalEmbeddingProvider:
     """Lazy wrapper around all-MiniLM-L6-v2 for CPU-friendly embeddings."""
 

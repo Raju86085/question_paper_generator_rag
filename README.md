@@ -1,79 +1,233 @@
 # RAG-Based Question Paper Generator
 
-This repository is structured as a modular final-year project built with a FastAPI backend and React frontend.
+Generates examination question papers from a lecturer's own study material. Uploaded
+documents are parsed, chunked, and indexed; questions are then generated **only** from
+retrieved chunks, reviewed by a human, and assembled into a paper against a marks
+blueprint that can be exported as PDF or DOCX with an optional answer key.
+
+FastAPI backend, React + Vite frontend, SQLite by default.
+
+---
+
+## How the RAG pipeline works
+
+```
+ upload  ──▶  parse  ──▶  clean  ──▶  chunk  ──▶  embed  ──▶  store
+  PDF/          PyMuPDF    strip      heading-    MiniLM      SQLite
+  DOCX/         python-    headers/   aware,      (optional)  (chunks +
+  PPTX          docx/pptx  footers/   sentence-               vectors)
+                (+OCR)     page nums  safe
+
+ generate ──▶ retrieve ──▶ rank ──▶ prompt ──▶ validate ──▶ question bank
+              metadata     hybrid    grounded   drop         pending →
+              filter       cosine +  system +   unusable     approved /
+              (subject,    BM25-ish  context    output,      rejected /
+               unit)       keyword   blocks     keep only    duplicate
+                                                real chunk
+                                                ids
+
+ assemble ──▶ select against blueprint ──▶ export
+              type mix, unit weightage,     PDF / DOCX
+              total marks                   (+ answer key)
+```
+
+Retrieval is **hybrid**: cosine similarity over stored embeddings, combined with a
+TF-IDF-style keyword score (default weighting 0.7 vector / 0.3 keyword). When no
+embeddings are present the ranker falls back to pure keyword scoring and the API
+reports `semantic_search_used: false` rather than pretending otherwise.
+
+---
 
 ## Repository layout
+
+Every directory below exists in the repository.
 
 ```text
 backend/
   app/
-    api/v1/endpoints/        # FastAPI request handlers
-    core/                    # Configuration, security, logging, exceptions
-    db/                      # Database session, models, repositories
-    schemas/                 # Pydantic request and response models
-    services/                # RAG pipeline and business logic
-      ingestion/parsers/     # PDF, DOCX, PPTX, and OCR extraction
-      chunking/              # Text splitting and heading context
-      embeddings/            # Batch embedding and indexing
-      retrieval/             # Vector, BM25, and hybrid retrieval
-      generation/prompts/    # LLM question generation and prompts
-      question_bank/         # Deduplication and review workflow
-      assembly/              # Blueprint-based paper selection
-      exports/templates/     # PDF, DOCX, and answer-key export
-      analytics/             # Dashboard metrics and activity logging
-    integrations/            # Replaceable LLM, vector-store, and storage adapters
-    workers/                 # Background document and export jobs
-  alembic/                   # Database migrations
-  scripts/                   # Seed, re-chunk, and re-index scripts
-  tests/                     # API, integration, unit tests, and fixtures
-
+    api/v1/endpoints/     health, auth, subjects, documents, retrieval,
+                          generation, questions, papers, analytics
+    core/                 config (pydantic-settings), auth (HMAC bearer tokens)
+    db/                   engine/session, declarative base, ORM models
+    schemas/              pydantic request and response models
+    services/
+      ingestion/parsers/  PDF (PyMuPDF), DOCX, PPTX, OCR fallback (Tesseract)
+      ingestion/          upload validation, storage, text cleaning
+      chunking/           heading-aware, sentence-safe splitter with overlap
+      embeddings/         all-MiniLM-L6-v2 wrapper + availability probe
+      retrieval/          hybrid ranking + shared chunk selection
+      generation/         provider dispatch, prompts, OpenAI and template providers
+      question_bank/      near-duplicate detection
+      assembly/           blueprint-constrained question selection
+      exports/            shared layout + PDF and DOCX writers
+    workers/              background document processing pipeline
+  tests/                  44 tests: API, integration, and unit
 frontend/
   src/
-    app/                     # Application bootstrapping and providers
-    api/                     # Backend client functions
-    components/              # Shared UI, forms, and layout components
-    features/                # Auth, documents, generation, question bank, papers,
-                             # subjects, and dashboard workflows
-    hooks/, lib/, pages/, routes/, styles/, types/
-
-docs/                        # Architecture, API, evaluation, and report material
-infra/                       # Docker and Nginx deployment configuration
-data/                        # Ignored local uploads, exports, and vector-store data
+    api/                  typed client functions per resource
+    components/           layout shell, document table, uploader, dashboard stats
+    pages/                Auth, Dashboard, Documents, Generation, QuestionBank, PaperBuilder
+    styles/               single global stylesheet
+    types/                shared TypeScript types
+data/                     gitignored uploads, exports, and vector data
 ```
 
-## Run locally
+There is no `alembic/` directory: tables are created on startup by `init_db()`. See
+[Known limitations](#known-limitations).
 
-Backend requirements: Python 3.11+.
+---
 
-```powershell
+## Running locally
+
+Backend requires Python 3.11+; frontend requires Node.js 18+.
+
+### Backend
+
+```bash
 cd backend
-python -m venv .venv
-.\.venv\Scripts\Activate.ps1
-python -m pip install -e ".[dev]"
-Copy-Item .env.example .env
+python3.11 -m venv .venv
+source .venv/bin/activate          # Windows: .\.venv\Scripts\Activate.ps1
+pip install -e ".[dev]"
+cp .env.example .env               # Windows: Copy-Item .env.example .env
 uvicorn app.main:app --reload --port 8000
 ```
 
-Frontend requirements: Node.js 18+.
+Interactive API docs are then at <http://localhost:8000/docs>.
 
-```powershell
+### Frontend
+
+```bash
 cd frontend
 npm install
+cp .env.example .env               # optional; defaults to http://localhost:8000/api
 npm run dev
 ```
 
-Set `LLM_PROVIDER=openai` and `LLM_API_KEY` in `backend/.env` to use OpenAI. The default `template` provider works without an API key and is intended for local development. Always replace `AUTH_SECRET` before deployment.
+### Tests
 
-## Implemented workflow
+```bash
+cd backend
+python -m pytest -q                # 44 tests
+cd ../frontend
+npm run build                      # type-checks and builds
+```
 
-1. Sign up or sign in through the frontend.
-2. Upload PDF, DOCX, or PPTX study material.
-3. Generate grounded questions from ready source chunks.
-4. Review questions through `/api/questions`, then approve or reject them with a bearer token.
-5. Assemble an approved question paper at `/api/papers/assemble`.
-6. Download the assembled paper as PDF or DOCX.
-7. Read dashboard counts from `/api/analytics/dashboard`.
+---
 
-The backend currently creates tables automatically on startup for local development. Add an Alembic migration before deploying against an existing production database.
+## Configuration
 
-The `services` layer follows the eight modules in the project brief, while `integrations` keeps provider-specific implementations (for example, OpenAI versus Ollama or Chroma versus FAISS) separate from core logic.
+All backend settings live in `backend/.env`.
+
+| Variable | Default | Purpose |
+|---|---|---|
+| `DATABASE_URL` | `sqlite:///./rag_question_paper.db` | Any SQLAlchemy URL; use PostgreSQL in deployment. |
+| `STORAGE_ROOT` | `../data` | Where uploads and exports are written. |
+| `CORS_ORIGINS` | `http://localhost:5173,...` | Comma-separated allowed origins. |
+| `AUTH_SECRET` | `change-me-in-production` | HMAC signing key for bearer tokens. **Replace before deploying.** |
+| `LLM_PROVIDER` | `template` | `openai` or `template`. |
+| `LLM_API_KEY` | *(empty)* | Required when `LLM_PROVIDER=openai`. |
+| `LLM_MODEL` | `gpt-4o-mini` | Any chat-completions model. |
+| `DEBUG` | `true` | FastAPI debug mode. |
+
+### Choosing a generator
+
+**`template` (default)** — runs with no API key and no network. It builds questions from
+the retrieved chunks using Bloom-level and difficulty-specific frames. Every question is
+grounded in a real sentence from the source, and the requested Bloom level genuinely
+changes the wording. Useful for offline demonstration, but the phrasing is formulaic.
+
+**`openai`** — sends the retrieved chunks to an OpenAI chat model with a prompt that
+carries the grounding rules, the question type, the Bloom level, the difficulty, and the
+mark weighting. The response is parsed and validated: malformed JSON is rejected, MCQs
+without four options are dropped, answer letters are normalised, and any chunk id the
+model invents is discarded in favour of a real one.
+
+```bash
+# backend/.env
+LLM_PROVIDER=openai
+LLM_API_KEY=sk-...
+LLM_MODEL=gpt-4o-mini
+```
+
+`POST /api/generate` reports which generator produced a batch in its `provider` field,
+and the UI shows a warning while the offline template engine is in use.
+
+### Enabling semantic search
+
+Embeddings are optional. `sentence-transformers` is declared as a dependency, but if it
+is not importable, documents still process and retrieval falls back to keyword ranking.
+Check the state through the API rather than guessing:
+
+- `GET /api/documents/{id}` → `embedded_chunk_count`, `semantic_search_ready`
+- `GET /api/analytics/dashboard` → `chunks_indexed`, `chunks_embedded`, `semantic_search_enabled`
+- `POST /api/retrieve` → `semantic_search_used`
+
+Documents uploaded before the model was installed keep null vectors; re-upload them to
+index their chunks.
+
+---
+
+## Workflow
+
+1. **Sign up / sign in.** Roles are `faculty` and `reviewer`; both may review.
+2. **Upload study material** (PDF, DOCX, or PPTX, up to 25 MB) under Study Materials.
+   Processing happens in the background — poll until the status is `ready`.
+3. **Generate questions** from the Generate tab: choose unit, topic, question type,
+   Bloom level, difficulty, marks, and count.
+4. **Review** in the Question Bank tab. Filter by status, edit the text, marks, or model
+   answer, then approve or reject. Near-duplicates are flagged automatically.
+5. **Assemble a paper** in the Paper Builder against a blueprint (total marks, type mix,
+   unit weightage). Only approved questions are eligible.
+6. **Export** as PDF or DOCX, with or without the answer key.
+
+---
+
+## API reference
+
+25 operations. `POST /api/questions/{id}/approve` and `/reject` require a bearer token.
+
+| Method | Path | Purpose |
+|---|---|---|
+| GET | `/health`, `/api/health` | Liveness check. |
+| POST | `/api/auth/signup`, `/api/auth/login` | Returns a bearer token. |
+| GET | `/api/auth/me` | Current user. |
+| GET/POST | `/api/subjects` | List and create subjects. |
+| GET/PATCH | `/api/subjects/{id}` | Read and update a subject. |
+| POST | `/api/documents/upload` | Multipart upload; returns `202` and processes in the background. |
+| GET | `/api/documents` | List with `subject_id`, `unit`, `status`, paging. |
+| GET | `/api/documents/{id}` | Metadata plus chunk and embedding counts. |
+| GET/PATCH | `/api/documents/{id}/status` | Poll or override processing status. |
+| POST | `/api/retrieve` | Ranked chunks for a topic or unit. |
+| POST | `/api/generate` | Generate and persist grounded questions. |
+| GET | `/api/questions` | Filter by `subject_id`, `unit`, `status`. |
+| PUT | `/api/questions/{id}` | Edit text, options, answer, or marks. |
+| POST | `/api/questions/{id}/approve`, `/reject` | Review actions (**auth required**). |
+| POST | `/api/papers/assemble` | Select approved questions against a blueprint. |
+| GET | `/api/papers/{id}` | Read an assembled paper. |
+| GET/POST | `/api/papers/{id}/export` | `?format=pdf\|docx&include_answer_key=true\|false`. |
+| GET | `/api/analytics/dashboard` | Counts plus index coverage and active provider. |
+
+---
+
+## Known limitations
+
+These are deliberate scope boundaries, not defects to be discovered during a demo.
+
+- **No dedicated vector store.** Embeddings are JSON columns in the relational database
+  and cosine similarity is computed in Python across every candidate chunk. This is
+  correct but linear; it is fine for a few thousand chunks, not for a large corpus.
+  `data/vector_db/` is reserved for a future FAISS or Chroma adapter and is currently
+  unused.
+- **No migrations.** `init_db()` calls `create_all()` at startup, which creates missing
+  tables but never alters existing ones. Adding Alembic is required before running
+  against a database that already holds data.
+- **Uneven authentication.** Only the approve and reject endpoints require a token.
+  Upload, generation, assembly, and export are open, which suits a single-tenant
+  demonstration but not a shared deployment.
+- **Duplicate detection is pairwise.** Every new question is compared against the
+  approved pool with `SequenceMatcher`, which is O(n) per question.
+- **The template generator is formulaic** by construction. It guarantees grounding and
+  Bloom-level variation, not natural examiner phrasing. Set `LLM_PROVIDER=openai` for
+  publication-quality wording.
+- **OCR requires Tesseract on `PATH`.** Without it, scanned pages contribute a warning
+  and no text.

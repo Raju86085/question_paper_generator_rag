@@ -70,8 +70,18 @@ def get_paper(paper_id: int, db: Session = Depends(get_db)) -> PaperRead:
     return _paper_response(paper, [])
 
 
-@router.api_route("/{paper_id}/export", methods=["GET", "POST"])
-def export_paper(paper_id: int, format: str = Query(pattern="^(pdf|docx)$"), db: Session = Depends(get_db)) -> FileResponse:
+@router.api_route(
+    "/{paper_id}/export",
+    methods=["GET", "POST"],
+    operation_id="export_paper",
+    summary="Download the assembled paper, optionally with its answer key",
+)
+def export_paper(
+    paper_id: int,
+    format: str = Query(pattern="^(pdf|docx)$"),
+    include_answer_key: bool = Query(default=False, description="Append a separate answer key page."),
+    db: Session = Depends(get_db),
+) -> FileResponse:
     statement = select(Paper).options(joinedload(Paper.questions).joinedload(PaperQuestion.question)).where(Paper.id == paper_id)
     paper = db.execute(statement).unique().scalar_one_or_none()
     if paper is None:
@@ -79,9 +89,9 @@ def export_paper(paper_id: int, format: str = Query(pattern="^(pdf|docx)$"), db:
     export_directory = settings.storage_root / "exports"
     export_directory.mkdir(parents=True, exist_ok=True)
     if format == "pdf":
-        path = export_pdf(paper, export_directory)
+        path = export_pdf(paper, export_directory, include_answer_key=include_answer_key)
         media_type = "application/pdf"
     else:
-        path = export_docx(paper, export_directory)
+        path = export_docx(paper, export_directory, include_answer_key=include_answer_key)
         media_type = "application/vnd.openxmlformats-officedocument.wordprocessingml.document"
     return FileResponse(path, media_type=media_type, filename=Path(path).name)

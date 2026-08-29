@@ -17,6 +17,12 @@ class GenerationRequest(BaseModel):
     bloom_level: BloomLevel = "understand"
     marks: int = Field(default=5, ge=1, le=100)
     count: int = Field(default=1, ge=1, le=20)
+    minimum_score: float = Field(
+        default=0.1,
+        ge=0,
+        le=1,
+        description="Relevance floor for grounding chunks. Relaxed automatically if nothing clears it.",
+    )
 
     @model_validator(mode="after")
     def require_scope(self) -> "GenerationRequest":
@@ -39,3 +45,4 @@ class GeneratedQuestion(BaseModel):
 
 class GenerationResponse(BaseModel):
     questions: list[GeneratedQuestion]
+    provider: str = Field(default="template", description="The generator that produced these questions.")

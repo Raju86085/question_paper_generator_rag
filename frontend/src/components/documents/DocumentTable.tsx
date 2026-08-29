@@ -42,7 +42,14 @@ function labelForSourceType(value: string | null): string {
 
 export function DocumentTable({ documents, error, isLoading, onRetry }: DocumentTableProps) {
   if (isLoading) {
-    return <div className="table-placeholder" role="status">Loading materials...</div>;
+    return (
+      <div className="skeleton-stack" role="status" aria-busy="true" aria-label="Loading materials">
+        <div className="skeleton-row" />
+        <div className="skeleton-row" />
+        <div className="skeleton-row" />
+        <div className="skeleton-row" />
+      </div>
+    );
   }
 
   if (error) {

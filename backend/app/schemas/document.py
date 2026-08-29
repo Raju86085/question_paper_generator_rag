@@ -25,6 +25,8 @@ class DocumentRead(BaseModel):
 class DocumentDetail(DocumentRead):
     has_extracted_text: bool
     chunk_count: int
+    embedded_chunk_count: int = 0
+    semantic_search_ready: bool = False
 
 
 class DocumentStatusRead(BaseModel):
