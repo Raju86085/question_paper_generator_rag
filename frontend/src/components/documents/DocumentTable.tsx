@@ -1,0 +1,104 @@
+import type { DocumentRecord, DocumentStatus } from "../../types/documents";
+
+interface DocumentTableProps {
+  documents: DocumentRecord[];
+  error: string | null;
+  isLoading: boolean;
+  onRetry: () => void;
+}
+
+const statusLabels: Record<DocumentStatus, string> = {
+  uploaded: "Uploaded",
+  processing: "Processing",
+  ready: "Ready",
+  failed: "Failed",
+  unknown: "Unknown",
+};
+
+function formatDate(value: string | null): string {
+  if (!value) {
+    return "Not available";
+  }
+
+  const parsedDate = new Date(value);
+  if (Number.isNaN(parsedDate.valueOf())) {
+    return value;
+  }
+
+  return new Intl.DateTimeFormat("en", {
+    day: "numeric",
+    month: "short",
+    year: "numeric",
+  }).format(parsedDate);
+}
+
+function labelForSourceType(value: string | null): string {
+  if (!value) {
+    return "Not specified";
+  }
+
+  return value.replace(/_/g, " ");
+}
+
+export function DocumentTable({ documents, error, isLoading, onRetry }: DocumentTableProps) {
+  if (isLoading) {
+    return <div className="table-placeholder" role="status">Loading materials...</div>;
+  }
+
+  if (error) {
+    return (
+      <div className="table-placeholder is-error" role="alert">
+        <p>{error}</p>
+        <button className="button button-secondary" type="button" onClick={onRetry}>
+          Try again
+        </button>
+      </div>
+    );
+  }
+
+  if (documents.length === 0) {
+    return (
+      <div className="table-placeholder">
+        <strong>No study materials yet</strong>
+        <p>Use the upload form to add the first source for this workspace.</p>
+      </div>
+    );
+  }
+
+  return (
+    <div className="table-wrap">
+      <table className="document-table">
+        <thead>
+          <tr>
+            <th scope="col">Document</th>
+            <th scope="col">Context</th>
+            <th scope="col">Source</th>
+            <th scope="col">Status</th>
+            <th scope="col">Submitted</th>
+          </tr>
+        </thead>
+        <tbody>
+          {documents.map((document) => (
+            <tr key={document.id}>
+              <td>
+                <div className="document-name">
+                  <strong title={document.filename}>{document.filename}</strong>
+                  <span>{document.pageCount ? `${document.pageCount} pages` : `ID: ${document.id}`}</span>
+                </div>
+              </td>
+              <td>
+                <span className="context-value">{document.subject || "No subject"}</span>
+                <span className="context-value">{document.unit || "No unit"}</span>
+              </td>
+              <td className="source-cell">{labelForSourceType(document.sourceType)}</td>
+              <td>
+                <span className={`status-pill is-${document.status}`}>{statusLabels[document.status]}</span>
+              </td>
+              <td className="date-cell">{formatDate(document.createdAt)}</td>
+            </tr>
+          ))}
+        </tbody>
+      </table>
+    </div>
+  );
+}

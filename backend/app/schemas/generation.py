@@ -1,0 +1,41 @@
+from typing import Literal
+
+from pydantic import BaseModel, Field, model_validator
+
+
+QuestionType = Literal["mcq", "short_answer", "long_answer", "numerical"]
+Difficulty = Literal["easy", "medium", "hard"]
+BloomLevel = Literal["remember", "understand", "apply", "analyze", "evaluate", "create"]
+
+
+class GenerationRequest(BaseModel):
+    subject_id: int | None = Field(default=None, ge=1)
+    unit: str | None = Field(default=None, min_length=1, max_length=255)
+    topic: str | None = Field(default=None, min_length=2, max_length=500)
+    question_type: QuestionType = "short_answer"
+    difficulty: Difficulty = "medium"
+    bloom_level: BloomLevel = "understand"
+    marks: int = Field(default=5, ge=1, le=100)
+    count: int = Field(default=1, ge=1, le=20)
+
+    @model_validator(mode="after")
+    def require_scope(self) -> "GenerationRequest":
+        if not self.unit and not self.topic:
+            raise ValueError("unit or topic is required")
+        return self
+
+
+class GeneratedQuestion(BaseModel):
+    id: int | None = None
+    question_text: str
+    type: QuestionType
+    options: list[str] | None = None
+    correct_answer: str | None = None
+    marks: int
+    difficulty: Difficulty
+    bloom_level: BloomLevel
+    source_chunk_ids: list[int]
+
+
+class GenerationResponse(BaseModel):
+    questions: list[GeneratedQuestion]
