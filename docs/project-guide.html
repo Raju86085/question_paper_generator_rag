@@ -1,0 +1,267 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="description" content="Setup, usage, architecture, and development guide for the ExamForge question paper generator.">
+  <title>ExamForge — Project Guide</title>
+  <style>
+    :root{--ink:#23372f;--muted:#64746d;--green:#167462;--line:#dce5de;--paper:#fff;--canvas:#f7f8f5}
+    *{box-sizing:border-box}html{scroll-behavior:smooth;scroll-padding-top:24px}body{margin:0;background:var(--canvas);color:var(--ink);font:16px/1.7 system-ui,-apple-system,"Segoe UI",sans-serif}
+    a{color:var(--green);text-underline-offset:3px}a:focus-visible,button:focus-visible,summary:focus-visible{outline:3px solid #80b5a2;outline-offset:4px}
+    .layout{display:grid;grid-template-columns:250px minmax(0,1fr);max-width:1500px;margin:auto}.sidebar{position:sticky;top:0;height:100vh;padding:32px 24px;background:white;border-right:1px solid var(--line);overflow-y:auto}
+    .brand{font-size:24px;font-weight:750;letter-spacing:-1px}.caption,.eyebrow{color:var(--green);font-size:11px;font-weight:700;letter-spacing:1.6px;text-transform:uppercase}.caption{margin:2px 0 28px;color:var(--muted)}nav{display:grid;gap:5px}nav a{text-decoration:none;padding:8px 10px;color:var(--muted);font-size:14px;border-radius:8px}nav a:hover{background:#e8f3ee;color:var(--green)}
+    main{min-width:0;padding:42px 48px 70px;max-width:1100px}.hero{background:#edf3e7;border:1px solid #dce6d7;padding:36px;border-radius:18px;margin-bottom:30px}h1{font-size:clamp(30px,4vw,46px);line-height:1.18;letter-spacing:-1.5px;margin:12px 0 16px}h2{font-size:25px;letter-spacing:-.5px;margin:0 0 16px}h3{font-size:18px;margin:22px 0 8px}p{margin:10px 0}section{margin:24px 0;padding:28px;background:var(--paper);border:1px solid var(--line);border-radius:14px}.muted{color:var(--muted)}.tags,.actions{display:flex;flex-wrap:wrap;gap:10px;margin-top:20px}.tag{background:white;border:1px solid var(--line);border-radius:20px;padding:4px 12px;font-size:12px}.button,button{display:inline-flex;align-items:center;justify-content:center;background:var(--green);border:0;border-radius:8px;padding:10px 16px;font:600 14px system-ui;color:white;text-decoration:none;cursor:pointer}.secondary{background:white;color:var(--ink);border:1px solid var(--line)}
+    .grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px}.card{background:#f8faf6;padding:20px;border:1px solid var(--line);border-radius:10px}.card h3{margin:0 0 8px}.card p{font-size:14px;color:var(--muted)}.step{display:inline-block;color:var(--green);font-weight:750;font-size:12px;margin-bottom:10px}.notice{padding:16px 18px;background:#f0f6ed;border-left:3px solid var(--green);border-radius:6px;font-size:14px;margin:18px 0}.notice.warning{background:#fff7e9;border-color:#ad7b27}
+    pre{position:relative;background:#203b32;color:#e9f1ed;border-radius:10px;padding:20px;overflow:auto;font-size:13px;line-height:1.8}code{font-family:ui-monospace,SFMono-Regular,Consolas,monospace;overflow-wrap:anywhere}p code,li code,td code{font-size:.88em;background:#eff3ee;padding:2px 5px;border-radius:4px}.copy{float:right;font-size:11px;padding:5px 9px;background:#38584b;margin:-5px -5px 8px 14px}pre code{white-space:pre;overflow-wrap:normal}.table-wrap{overflow-x:auto}table{width:100%;border-collapse:collapse;font-size:14px}th,td{padding:12px;text-align:left;vertical-align:top;border-bottom:1px solid var(--line)}th{background:#f2f6f0;font-weight:650}td:first-child{font-weight:600}ul,ol{padding-left:24px}li{margin:8px 0}.flow{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin:20px 0}.flow span{background:#edf5ec;border:1px solid #d7e6d9;padding:8px 12px;border-radius:8px;font-size:13px}.flow b{color:var(--muted)}details{border-bottom:1px solid var(--line);padding:14px 0}summary{cursor:pointer;font-weight:600}details p{font-size:14px;color:var(--muted)}footer{font-size:13px;color:var(--muted);margin-top:28px}.status{font-size:12px;color:var(--muted)}
+    @media(max-width:900px){.layout{grid-template-columns:1fr}.sidebar{position:static;height:auto;padding:20px;border-right:0;border-bottom:1px solid var(--line)}.caption{margin-bottom:15px}nav{display:flex;flex-wrap:wrap;gap:3px}nav a{padding:5px 8px;font-size:12px}main{padding:24px 18px}.hero{padding:26px}section{padding:22px}.grid{grid-template-columns:1fr}}
+    @media print{body{background:white;font-size:11pt}.layout{display:block}.sidebar,.actions,.copy,.status{display:none}main{padding:0;max-width:none}.hero,section{border:0;padding:0;margin:20px 0}.hero{background:white}h1{font-size:28pt}h2{font-size:18pt;break-after:avoid}h3{break-after:avoid}pre{background:#f3f3f3;color:black;white-space:pre-wrap}pre code{white-space:pre-wrap}.card,pre,tr{break-inside:avoid}.table-wrap{overflow:visible}a{color:inherit;text-decoration:none}.grid{display:block}.card{margin-bottom:10px}details{display:block}details>*{display:block!important}}
+    @media(prefers-reduced-motion:reduce){html{scroll-behavior:auto}}
+  </style>
+</head>
+<body>
+<div class="layout">
+  <aside class="sidebar">
+    <div class="brand">ExamForge</div><p class="caption">Project documentation</p>
+    <nav aria-label="Guide contents">
+      <a href="#overview">Overview</a><a href="#quick-start">Run locally</a><a href="#installation">First-time setup</a><a href="#workflow">User guide</a><a href="#ai-settings">AI settings</a><a href="#architecture">Architecture</a><a href="#configuration">Configuration</a><a href="#api">API reference</a><a href="#development">Development &amp; tests</a><a href="#troubleshooting">Troubleshooting</a><a href="#limitations">Current limitations</a>
+    </nav>
+  </aside>
+  <main>
+    <header class="hero">
+      <p class="eyebrow">Project guide · 10 October 2026</p>
+      <h1>From study materials<br>to a question paper.</h1>
+      <p class="muted">A practical guide to installing, using, and developing the RAG-based question paper generator.</p>
+      <div class="tags"><span class="tag">FastAPI</span><span class="tag">React + TypeScript</span><span class="tag">SQLite</span><span class="tag">PDF &amp; Word exports</span></div>
+      <div class="actions"><a class="button" href="#quick-start">Get started</a><button class="secondary" id="print-guide" type="button">Print / Save as PDF</button></div>
+    </header>
+    <section id="overview">
+      <h2>What the project does</h2>
+      <p>ExamForge helps educators draft examination questions from their own notes, textbooks, and slides. It retrieves relevant text, creates draft questions, and provides a review step before assembling a downloadable paper.</p>
+      <div class="grid">
+        <article class="card"><h3>Use your materials</h3><p>Upload PDF, DOCX, or PPTX files up to 25 MB. Text is extracted, cleaned, and divided into searchable sections.</p></article>
+        <article class="card"><h3>Choose the question style</h3><p>Create multiple-choice, short-answer, long-answer, or numerical questions with marks, difficulty, and a learning goal.</p></article>
+        <article class="card"><h3>Stay in control</h3><p>Edit question wording, answers, and marks. Approve or reject drafts; near-duplicates are flagged for review.</p></article>
+        <article class="card"><h3>Download your paper</h3><p>Build from approved questions and export PDF or Word files, with an optional answer key.</p></article>
+      </div>
+      <div class="notice">Source references identify material sections used for generation. They do not prove that every statement or answer is correct. Review the questions before using them in an examination.</div>
+    </section>
+    <section id="quick-start">
+      <h2>Run the project locally</h2>
+      <p>For the existing workspace, run:</p>
+      <pre><code>cd /home/thirvusoft/v16/question_paper_generator_rag
+./run-local.sh</code></pre>
+      <div class="table-wrap"><table><thead><tr><th>Service</th><th>Address</th><th>Purpose</th></tr></thead><tbody>
+        <tr><td>Application</td><td><a href="http://localhost:5173">http://localhost:5173</a></td><td>Sign in and use ExamForge.</td></tr>
+        <tr><td>Backend</td><td><a href="http://localhost:8000/health">http://localhost:8000/health</a></td><td>Check that the API is responding.</td></tr>
+        <tr><td>API documentation</td><td><a href="http://localhost:8000/docs">http://localhost:8000/docs</a></td><td>Explore and test API operations.</td></tr>
+      </tbody></table></div>
+      <p>Keep the terminal open while using the app. Press <strong>Ctrl+C</strong> to stop both services.</p>
+      <p class="muted">The Bash startup script expects <code>backend/.venv</code> and <code>frontend/node_modules</code>. It binds services to the local machine and uses frontend file polling to avoid file-watcher limits. Backend code changes require a restart.</p>
+    </section>
+    <section id="installation">
+      <h2>First-time setup</h2>
+      <p>Use Python 3.11 or newer, Node.js 18 or newer, and npm. The combined startup script requires Bash. The commands below target Linux or a Bash environment.</p>
+      <h3>1. Install backend dependencies</h3>
+      <pre><code>cd /home/thirvusoft/v16/question_paper_generator_rag/backend
+python3 -m venv .venv
+.venv/bin/python -m pip install -e ".[dev]"
+# Copy the example only if you do not already have a .env file.
+if [ ! -f .env ]; then cp .env.example .env; fi</code></pre>
+      <p>Set <code>AUTH_SECRET</code> in <code>backend/.env</code> to a long random value. Keep this file private. The full dependency install includes sentence-transformers; its embedding model may need a download on first use.</p>
+      <h3>2. Install frontend dependencies</h3>
+      <pre><code>cd /home/thirvusoft/v16/question_paper_generator_rag/frontend
+npm install</code></pre>
+      <h3>3. Start both services</h3>
+      <pre><code>cd /home/thirvusoft/v16/question_paper_generator_rag
+./run-local.sh</code></pre>
+      <details><summary>Run the services in separate terminals</summary>
+        <p>Backend terminal:</p><pre><code>cd /home/thirvusoft/v16/question_paper_generator_rag/backend
+DEBUG=true .venv/bin/python -m uvicorn app.main:app --host 127.0.0.1 --port 8000</code></pre>
+        <p>Frontend terminal:</p><pre><code>cd /home/thirvusoft/v16/question_paper_generator_rag/frontend
+CHOKIDAR_USEPOLLING=true CHOKIDAR_INTERVAL=1000 npm run dev -- --host 127.0.0.1 --port 5173 --strictPort</code></pre>
+      </details>
+    </section>
+    <section id="workflow">
+      <h2>Use the app in four steps</h2>
+      <p>Create an account or sign in. Home shows ready materials, questions awaiting review, approved questions, and processing progress. Both faculty and reviewer accounts can approve questions in the current implementation.</p>
+      <div class="grid">
+        <article class="card"><span class="step">01 · Upload materials</span><h3>Add a source</h3><p>Choose a PDF, Word document, or PowerPoint file. Enter a subject name and optionally a unit or chapter. Choose a source type and upload.</p><p>A new subject name creates a subject record. Wait for <strong>Ready</strong>; pending statuses refresh approximately every three seconds. Failed files display an error.</p></article>
+        <article class="card"><span class="step">02 · Create questions</span><h3>Draft from a subject</h3><p>Select a subject with ready materials. Choose all units or a specific unit, and optionally enter a topic. Set question style, difficulty, count, and marks per question.</p><p>Open <strong>More options</strong> to change the learning goal. Select <strong>Create questions</strong>, then inspect each draft and answer.</p></article>
+        <article class="card"><span class="step">03 · Review questions</span><h3>Check the drafts</h3><p>Filter by subject and review status. Use Edit to change question text, marks, or the model answer. Approve questions you want to use; reject unsuitable drafts.</p><p>Drafts remain in the question bank across sessions. Duplicate status flags a similarity match rather than automatically deleting a question.</p></article>
+        <article class="card"><span class="step">04 · Build a paper</span><h3>Preview and download</h3><p>Select a subject and optionally a unit. The builder shows available approved questions and marks. Enter total marks and use automatic selection or specify counts by question type.</p><p>Preview the result and read any shortage messages. Choose whether to include an answer key, then download PDF or Word.</p></article>
+      </div>
+      <div class="notice">Example: upload Biology notes under Unit 1, create two short-answer questions worth five marks each, approve both, and build a ten-mark Biology paper.</div>
+    </section>
+    <section id="ai-settings">
+      <h2>Configure AI model credentials</h2>
+      <ol><li>Open <strong>Settings</strong> in the navigation.</li><li>Choose <strong>OpenAI</strong> or <strong>Offline templates</strong>.</li><li>Enter an available model name and, for OpenAI, your API key.</li><li>Select <strong>Save Settings</strong>. Your next generation request uses the saved configuration without a server restart.</li></ol>
+      <div class="table-wrap"><table><thead><tr><th>Provider</th><th>Requirements</th><th>Behavior</th></tr></thead><tbody>
+        <tr><td>Offline templates</td><td>No API key</td><td>Builds formulaic questions from source sentences. Useful for local demonstrations.</td></tr>
+        <tr><td>OpenAI</td><td>API key, internet access, and an accessible model compatible with the configured chat-completions request</td><td>Sends retrieved material to the provider and validates the returned question structure and source IDs.</td></tr>
+      </tbody></table></div>
+      <p>Leave the API key field blank to keep the current key. Enter a new value to replace it. To remove the key, select offline templates and check <strong>Remove the saved key</strong>.</p>
+      <div class="notice warning"><strong>Credential storage:</strong> settings are shared across the workspace, and all signed-in users can change them. The API never returns the saved key, but the backend database stores it unencrypted. Protect the database and its backups. With OpenAI selected, retrieved source text is sent to that service.</div>
+      <p>Before the first save, generation uses the <code>LLM_*</code> environment values. After saving, the database configuration takes precedence. Changing environment values alone will not replace saved settings.</p>
+    </section>
+    <section id="architecture">
+      <h2>How the project works</h2>
+      <div class="flow" aria-label="Document processing pipeline"><span>Upload</span><b>→</b><span>Parse &amp; clean</span><b>→</b><span>Chunk</span><b>→</b><span>Embed if available</span><b>→</b><span>Store</span></div>
+      <div class="flow" aria-label="Question generation pipeline"><span>Filter subject &amp; unit</span><b>→</b><span>Rank text sections</span><b>→</b><span>Generate drafts</span><b>→</b><span>Validate &amp; deduplicate</span><b>→</b><span>Human review</span></div>
+      <p>The frontend calls the FastAPI backend. SQLAlchemy stores subjects, documents, text chunks, users, questions, papers, and AI settings. SQLite is the default database; uploaded files and generated exports live under the storage directory.</p>
+      <ul>
+        <li><strong>Extraction:</strong> PyMuPDF for PDF, python-docx for Word, python-pptx for slides; scanned PDF pages can use Tesseract OCR.</li>
+        <li><strong>Chunking:</strong> heading-aware, sentence-boundary splitting; default size 1,600 characters with 240 characters of overlap.</li>
+        <li><strong>Retrieval:</strong> cosine similarity and keyword ranking, weighted 0.7 and 0.3 when compatible embeddings exist. Otherwise, keyword search is used. Unit selection does not fall back to another unit.</li>
+        <li><strong>Embeddings:</strong> optional all-MiniLM-L6-v2 model. Vectors are stored as JSON in SQL, rather than a separate vector database.</li>
+        <li><strong>Generation:</strong> template or OpenAI provider. Valid source IDs and usable response structure are checked; factual accuracy still requires review.</li>
+        <li><strong>Assembly:</strong> a greedy selector uses approved questions, total marks, question-type counts, and unit mark caps. Shortages are reported.</li>
+        <li><strong>Exports:</strong> ReportLab PDF and python-docx writers share a presentation layout. Answer keys are optional.</li>
+      </ul>
+      <h3>Repository map</h3>
+      <pre><code>question_paper_generator_rag/
+├── run-local.sh                 # Starts the API and frontend
+├── README.md
+├── backend/
+│   ├── pyproject.toml           # Python dependencies
+│   ├── app/
+│   │   ├── main.py             # FastAPI application
+│   │   ├── api/v1/endpoints/   # HTTP endpoints, including settings
+│   │   ├── core/               # Configuration and authentication
+│   │   ├── db/                 # SQLAlchemy models and sessions
+│   │   ├── schemas/            # Request and response validation
+│   │   ├── services/           # Parsing, retrieval, generation, exports
+│   │   └── workers/            # Document processing
+│   └── tests/                  # API, scenario, provider, and unit tests
+├── frontend/
+│   └── src/
+│       ├── api/                # Typed HTTP clients
+│       ├── components/         # Navigation and document components
+│       ├── hooks/              # Shared React hooks
+│       ├── pages/              # Home, Upload, Create, Review, Build, Settings
+│       └── styles/             # Application stylesheet
+├── data/                       # Runtime uploads and exports
+└── docs/
+    ├── ARCHITECTURE.md
+    └── project-guide.html      # This guide</code></pre>
+      <h3>Data relationships</h3>
+      <pre><code>Subject → Documents → Chunks
+Question → source_chunk_ids (references stored as a JSON list)
+Paper → PaperQuestion → Question
+User → email, password hash, role
+AISettings → shared provider, model, API key</code></pre>
+    </section>
+    <section id="configuration">
+      <h2>Configuration reference</h2>
+      <p>Backend configuration is read from environment variables and <code>backend/.env</code> when started from the backend directory. Never commit credentials.</p>
+      <div class="table-wrap"><table><thead><tr><th>Variable</th><th>Default</th><th>Purpose</th></tr></thead><tbody>
+        <tr><td><code>DATABASE_URL</code></td><td><code>sqlite:///./rag_question_paper.db</code></td><td>Database connection; relative SQLite paths depend on the working directory.</td></tr>
+        <tr><td><code>STORAGE_ROOT</code></td><td>Project <code>data/</code> directory in code</td><td>The example environment uses <code>../data</code> from the backend directory.</td></tr>
+        <tr><td><code>CORS_ORIGINS</code></td><td>localhost and 127.0.0.1 on port 5173</td><td>Comma-separated allowed frontend origins.</td></tr>
+        <tr><td><code>AUTH_SECRET</code></td><td><code>change-me-in-production</code></td><td>Signing secret for eight-hour authentication tokens; replace the default.</td></tr>
+        <tr><td><code>LLM_PROVIDER</code></td><td><code>template</code></td><td>Initial provider before saving workspace AI settings.</td></tr>
+        <tr><td><code>LLM_MODEL</code></td><td><code>gpt-4o-mini</code></td><td>Initial model name; model compatibility and availability depend on the account.</td></tr>
+        <tr><td><code>LLM_API_KEY</code></td><td>Empty</td><td>Initial provider key; alternatively enter it through Settings.</td></tr>
+        <tr><td><code>DEBUG</code></td><td><code>true</code></td><td>FastAPI debug mode. The local startup script explicitly enables it.</td></tr>
+        <tr><td><code>VITE_API_BASE_URL</code></td><td><code>http://localhost:8000/api</code></td><td>Frontend API address; configure in <code>frontend/.env</code> and restart Vite.</td></tr>
+      </tbody></table></div>
+    </section>
+    <section id="api">
+      <h2>API reference</h2>
+      <p>Use <a href="http://localhost:8000/docs">the local interactive API documentation</a> for request schemas and validation constraints. Protected operations require <code>Authorization: Bearer &lt;token&gt;</code>.</p>
+      <div class="table-wrap"><table><thead><tr><th>Method</th><th>Route</th><th>Purpose</th></tr></thead><tbody>
+        <tr><td>GET</td><td><code>/health</code>, <code>/api/health</code></td><td>API liveness.</td></tr>
+        <tr><td>POST</td><td><code>/api/auth/signup</code>, <code>/api/auth/login</code></td><td>Create an account or obtain a token.</td></tr>
+        <tr><td>GET</td><td><code>/api/auth/me</code></td><td>Current user; authentication required.</td></tr>
+        <tr><td>GET / PUT</td><td><code>/api/settings/ai</code></td><td>Read or save AI settings; authentication required.</td></tr>
+        <tr><td>GET / POST</td><td><code>/api/subjects</code></td><td>List or create subjects.</td></tr>
+        <tr><td>GET / PATCH</td><td><code>/api/subjects/{id}</code></td><td>Read or edit a subject.</td></tr>
+        <tr><td>POST</td><td><code>/api/documents/upload</code></td><td>Multipart upload; returns 202 and schedules processing.</td></tr>
+        <tr><td>GET</td><td><code>/api/documents</code></td><td>List documents with filters and pagination.</td></tr>
+        <tr><td>GET</td><td><code>/api/documents/{id}</code></td><td>Read metadata, chunk counts, and embedding coverage.</td></tr>
+        <tr><td>GET / PATCH</td><td><code>/api/documents/{id}/status</code></td><td>Read or override status; overriding status does not reprocess the file.</td></tr>
+        <tr><td>POST</td><td><code>/api/retrieve</code></td><td>Retrieve ranked text sections.</td></tr>
+        <tr><td>POST</td><td><code>/api/generate</code></td><td>Create and persist draft questions.</td></tr>
+        <tr><td>GET</td><td><code>/api/questions</code></td><td>List questions by subject, unit, or status.</td></tr>
+        <tr><td>PUT</td><td><code>/api/questions/{id}</code></td><td>Edit question text, options, answer, or marks.</td></tr>
+        <tr><td>POST</td><td><code>/api/questions/{id}/approve</code>, <code>/reject</code></td><td>Review actions; authentication required.</td></tr>
+        <tr><td>POST</td><td><code>/api/papers/assemble</code></td><td>Select approved questions against a blueprint.</td></tr>
+        <tr><td>GET</td><td><code>/api/papers/{id}</code></td><td>Read a saved paper.</td></tr>
+        <tr><td>GET / POST</td><td><code>/api/papers/{id}/export</code></td><td>Download using <code>format=pdf</code> or <code>format=docx</code>; optional <code>include_answer_key=true</code>.</td></tr>
+        <tr><td>GET</td><td><code>/api/analytics/dashboard</code></td><td>Workspace totals, embedding coverage, and generation provider.</td></tr>
+      </tbody></table></div>
+    </section>
+    <section id="development">
+      <h2>Development and verification</h2>
+      <p>Keep HTTP handling in endpoints, validation in schemas, and domain logic in services. Add database migrations before changing existing stored schemas.</p>
+      <h3>Run the backend tests</h3>
+      <pre><code>cd /home/thirvusoft/v16/question_paper_generator_rag/backend
+DEBUG=true .venv/bin/python -m pytest -q</code></pre>
+      <h3>Check and build the frontend</h3>
+      <pre><code>cd /home/thirvusoft/v16/question_paper_generator_rag/frontend
+npm run build</code></pre>
+      <p>The current development session verified <strong>53 passing backend tests</strong> and a passing frontend production build. A browser check also exercised signup, upload, automatic status updates, question creation, approval, editing, assembly, PDF and DOCX exports, settings persistence, key removal, and mobile layouts. These are recorded results, not a guarantee that a later environment or revision will pass.</p>
+      <h3>Where to make changes</h3>
+      <ul><li><strong>Navigation and pages:</strong> <code>frontend/src/App.tsx</code>, <code>components/layout/AppShell.tsx</code>, and <code>pages/</code>.</li><li><strong>AI credentials:</strong> <code>backend/app/services/ai_settings.py</code> and <code>api/v1/endpoints/settings.py</code>.</li><li><strong>Generation:</strong> <code>backend/app/services/generation/</code>.</li><li><strong>Search and unit matching:</strong> <code>backend/app/services/retrieval/</code>.</li><li><strong>Paper selection:</strong> <code>backend/app/services/assembly/selector.py</code>.</li><li><strong>Print output:</strong> <code>backend/app/services/exports/</code>.</li></ul>
+    </section>
+    <section id="troubleshooting">
+      <h2>Common problems</h2>
+      <details open><summary>The app cannot reach the server</summary><p>Keep the startup terminal running. Check <code>http://localhost:8000/health</code>. Confirm the frontend API address and CORS origins match your ports. Restart with <code>./run-local.sh</code> if needed.</p></details>
+      <details open><summary>A port is already in use</summary><p>The project may already be running. Open the app first, or stop its existing terminal with Ctrl+C before starting another instance. If changing ports, also update the frontend API address and allowed CORS origins.</p></details>
+      <details open><summary>The startup script says dependencies are missing</summary><p>Complete first-time setup. The script specifically expects Python at <code>backend/.venv/bin/python</code> and frontend dependencies under <code>frontend/node_modules</code>.</p></details>
+      <details open><summary>File-watcher limit / ENOSPC</summary><p>Use the provided script; it enables polling for Vite. The separate frontend command above includes the same polling variables.</p></details>
+      <details open><summary>No materials are available for a subject</summary><p>Upload a file under that subject and wait for Ready. A failed file is not searchable. If the subject or unit is wrong, upload under the correct selection; there is currently no document metadata editor in the UI.</p></details>
+      <details open><summary>A scanned PDF fails to produce text</summary><p>OCR requires the Tesseract executable on PATH. Confirm it is installed and inspect the backend log and document error. Text-based PDFs do not normally need OCR.</p></details>
+      <details open><summary>Questions sound repetitive</summary><p>Offline templates use fixed sentence-based frames. Configure OpenAI in Settings for model-generated drafts, add more source material, or adjust the topic and learning goal.</p></details>
+      <details open><summary>The AI request fails</summary><p>Check the saved key, model name, account access, and network connection. The provider uses chat completions with JSON-object output and temperature 0.3, so the chosen model must support that request. Saving credentials does not itself perform a live connection test.</p></details>
+      <details open><summary>The paper has fewer marks than requested</summary><p>Read the preview warnings. Approve more suitable questions, reduce the target marks, or adjust the custom type counts. The current greedy selector may miss an exact combination even when one exists.</p></details>
+      <details open><summary>Semantic search is unavailable</summary><p>If sentence-transformers is missing, retrieval uses keywords. With the embedding dependency and model available, re-upload older unembedded documents. Model-loading failures can mark processing as failed; inspect the backend log.</p></details>
+    </section>
+    <section id="limitations">
+      <h2>Current limitations and development priorities</h2>
+      <ul>
+        <li><strong>Shared workspace:</strong> there is no per-user ownership or tenant isolation. All signed-in users can change shared AI settings.</li>
+        <li><strong>Partial API protection:</strong> settings, current-user lookup, and review actions require authentication. Upload, generation, editing, assembly, and export are not uniformly protected.</li>
+        <li><strong>Credential encryption:</strong> saved provider keys are currently plaintext in the database.</li>
+        <li><strong>Paper selection:</strong> the selector is greedy; difficulty ratios are not implemented. Exact marks and requested counts may not be achievable with the current selection strategy.</li>
+        <li><strong>Paper snapshots:</strong> papers reference editable question records. Later edits can change an existing paper’s content or marks; immutable snapshots are not implemented.</li>
+        <li><strong>Database lifecycle:</strong> startup creates missing tables, but there are no Alembic migrations to alter existing ones.</li>
+        <li><strong>Background processing:</strong> document processing runs within the API process; there is no durable queue, automatic retry, or job recovery after interruption.</li>
+        <li><strong>Search scale:</strong> vectors and duplicate comparisons are processed in Python. A dedicated search index and retrieval evaluation would improve larger deployments.</li>
+        <li><strong>AI validation:</strong> syntactic checks and real source IDs do not establish factual grounding. The current provider can substitute a fallback source ID or MCQ answer; stronger validation remains future work.</li>
+        <li><strong>UI scope:</strong> there is no document deletion/retry interface or saved-paper listing. The server retains data, but the active paper preview is page state.</li>
+      </ul>
+      <p>Useful next steps are uniform authorization, encrypted credentials, migrations, durable processing, immutable paper snapshots, stricter answer validation, and a selector that finds feasible exact combinations.</p>
+    </section>
+    <footer>This self-contained guide describes the local project implementation reviewed on 10 October 2026. It requires no external fonts, libraries, or internet connection to read. Local app and API links work while the services are running.</footer>
+    <p class="status" id="copy-status" role="status" aria-live="polite"></p>
+  </main>
+</div>
+<script>
+  document.getElementById('print-guide').addEventListener('click', function () {
+    document.querySelectorAll('details').forEach(function (item) { item.open = true; });
+    window.print();
+  });
+  document.querySelectorAll('pre').forEach(function (block) {
+    var button = document.createElement('button');
+    button.type = 'button'; button.className = 'copy'; button.textContent = 'Copy';
+    button.setAttribute('aria-label', 'Copy code block');
+    button.addEventListener('click', async function () {
+      var text = block.querySelector('code').textContent;
+      try {
+        if (!navigator.clipboard || !navigator.clipboard.writeText) throw new Error('Clipboard unavailable');
+        await navigator.clipboard.writeText(text);
+        button.textContent = 'Copied';
+        document.getElementById('copy-status').textContent = 'Code copied to clipboard.';
+        setTimeout(function () { button.textContent = 'Copy'; }, 1800);
+      } catch (error) {
+        var range = document.createRange(); range.selectNodeContents(block.querySelector('code'));
+        var selection = window.getSelection(); selection.removeAllRanges(); selection.addRange(range);
+        document.getElementById('copy-status').textContent = 'Code selected. Press Ctrl+C or Command+C to copy.';
+      }
+    });
+    block.insertBefore(button, block.firstChild);
+  });
+</script>
+</body>
+</html>

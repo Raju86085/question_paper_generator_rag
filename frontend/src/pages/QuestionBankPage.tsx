@@ -1,3 +1,4 @@
+import { useSubjects } from "../hooks/useSubjects";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import {
   approveQuestion,
@@ -28,7 +29,9 @@ function readableError(error: unknown): string {
   return error instanceof Error ? error.message : "The question bank could not be loaded.";
 }
 
-export function QuestionBankPage() {
+export function QuestionBankPage({ onReviewed }: { onReviewed?: () => void }) {
+  const { subjects, error: subjectError } = useSubjects();
+  const [subjectId, setSubjectId] = useState("");
   const [questions, setQuestions] = useState<QuestionRecord[]>([]);
   const [statusFilter, setStatusFilter] = useState<StatusFilter>("pending");
   const [search, setSearch] = useState("");
@@ -42,13 +45,13 @@ export function QuestionBankPage() {
     setIsLoading(true);
     setError(null);
     try {
-      setQuestions(await getQuestions(statusFilter === "all" ? {} : { status: statusFilter }));
+      setQuestions(await getQuestions({ status: statusFilter === "all" ? undefined : statusFilter, subjectId: subjectId ? Number(subjectId) : undefined }));
     } catch (loadError) {
       setError(readableError(loadError));
     } finally {
       setIsLoading(false);
     }
-  }, [statusFilter]);
+  }, [statusFilter, subjectId]);
 
   useEffect(() => {
     void load();
@@ -71,6 +74,7 @@ export function QuestionBankPage() {
     setError(null);
     try {
       const updated = action === "approve" ? await approveQuestion(questionId) : await rejectQuestion(questionId);
+      onReviewed?.();
       // Drop the row when it no longer belongs in the active filter.
       setQuestions((current) =>
         statusFilter === "all" || updated.status === statusFilter
@@ -119,8 +123,8 @@ export function QuestionBankPage() {
         <div className="panel-heading panel-heading-inline">
           <div>
             <p className="eyebrow">Question Bank</p>
-            <h2 id="bank-title">Review Queue</h2>
-            <p>Every question ever generated, including those from earlier sessions.</p>
+            <h2 id="bank-title">Check your questions</h2>
+            <p>Read each question and its answer. Approve the ones you want to use in a paper.</p>
           </div>
           <div className="bank-heading-actions">
             <span className="badge-counter">{visible.length} shown</span>
@@ -145,7 +149,9 @@ export function QuestionBankPage() {
           ))}
         </div>
 
+        {subjectError && <p className="form-message is-error" role="alert">{subjectError}</p>}
         <div className="filter-row">
+          <select className="filter-select" aria-label="Filter questions by subject" value={subjectId} onChange={(event) => setSubjectId(event.target.value)}><option value="">All subjects</option>{subjects.map((subject) => <option key={subject.id} value={subject.id}>{subject.name}</option>)}</select>
           <div className="search-field-wrap">
             <svg className="search-icon" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
               <circle cx="11" cy="11" r="8"></circle>
@@ -205,8 +211,8 @@ export function QuestionBankPage() {
                         <span className="badge-tag tag-bloom">{question.bloom_level}</span>
                         {question.unit && <span className="badge-tag tag-chunk">{question.unit}</span>}
                         {question.source_chunk_ids.length > 0 && (
-                          <span className="badge-tag tag-chunk" title="Source chunk reference">
-                            Chunk #{question.source_chunk_ids.join(", ")}
+                          <span className="badge-tag tag-chunk" title="Reference to a section of your study material">
+                            Source: {question.source_chunk_ids.join(", ")}
                           </span>
                         )}
                       </div>
@@ -269,6 +275,7 @@ export function QuestionBankPage() {
                         <label className="field">
                           <span>Question text</span>
                           <textarea
+                            aria-label="Question text"
                             className="search-input edit-textarea"
                             rows={3}
                             value={draft.question_text}
@@ -314,7 +321,7 @@ export function QuestionBankPage() {
 
                     {!isEditing && question.correct_answer && (
                       <div className="question-answer-box">
-                        <span className="answer-title">Answer Key / Solution:</span> {question.correct_answer}
+                        <span className="answer-title">Answer:</span> {question.correct_answer}
                       </div>
                     )}
 

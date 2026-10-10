@@ -8,6 +8,7 @@ import { DocumentsPage } from "./pages/DocumentsPage";
 import { GenerationPage } from "./pages/GenerationPage";
 import { QuestionBankPage } from "./pages/QuestionBankPage";
 import { PaperBuilderPage } from "./pages/PaperBuilderPage";
+import { SettingsPage } from "./pages/SettingsPage";
 import { AuthPage } from "./pages/AuthPage";
 import type { DocumentRecord, UploadDocumentResult } from "./types/documents";
 
@@ -26,6 +27,7 @@ export default function App() {
   const [health, setHealth] = useState<ApiHealth>("checking");
   const [isRefreshing, setIsRefreshing] = useState(false);
   const [pendingCount, setPendingCount] = useState(0);
+  const [approvedCount, setApprovedCount] = useState(0);
 
   const loadDocuments = useCallback(async () => {
     setIsLoadingDocuments(true);
@@ -42,7 +44,9 @@ export default function App() {
 
   const loadPendingCount = useCallback(async () => {
     try {
-      setPendingCount((await getQuestions({ status: "pending" })).length);
+      const questions = await getQuestions();
+      setPendingCount(questions.filter((question) => question.status === "pending").length);
+      setApprovedCount(questions.filter((question) => question.status === "approved").length);
     } catch {
       setPendingCount(0);
     }
@@ -64,8 +68,16 @@ export default function App() {
   }, [loadDocuments, loadHealth, loadPendingCount]);
 
   useEffect(() => {
-    void refreshWorkspace();
-  }, [refreshWorkspace]);
+    if (token) void refreshWorkspace();
+  }, [refreshWorkspace, token]);
+
+  useEffect(() => {
+    if (!token || !documents.some((document) => ["uploaded", "processing"].includes(document.status))) return;
+    const timer = window.setInterval(() => {
+      getDocuments().then(setDocuments).catch(() => {});
+    }, 3000);
+    return () => window.clearInterval(timer);
+  }, [documents, token]);
 
   const handleUploaded = async (_result: UploadDocumentResult) => {
     await Promise.all([loadDocuments(), loadHealth()]);
@@ -74,7 +86,16 @@ export default function App() {
   const handleLogout = useCallback(() => {
     localStorage.removeItem("qp_access_token");
     setToken(null);
+    setActiveView("dashboard");
+    setDocuments([]);
+    setPendingCount(0);
+    setApprovedCount(0);
   }, []);
+
+  useEffect(() => {
+    window.addEventListener("qp-session-expired", handleLogout);
+    return () => window.removeEventListener("qp-session-expired", handleLogout);
+  }, [handleLogout]);
 
   if (!token) {
     return <AuthPage onAuthenticated={(nextToken) => { localStorage.setItem("qp_access_token", nextToken); setToken(nextToken); }} />;
@@ -96,7 +117,9 @@ export default function App() {
           documents={documents}
           documentError={documentError}
           isLoading={isLoadingDocuments}
-          onOpenDocuments={() => setActiveView("documents")}
+          pendingCount={pendingCount}
+          approvedCount={approvedCount}
+          onNavigate={setActiveView}
         />
       ) : activeView === "documents" ? (
         <DocumentsPage
@@ -107,9 +130,11 @@ export default function App() {
           onUploaded={handleUploaded}
         />
       ) : activeView === "generation" ? (
-        <GenerationPage onReviewed={() => void loadPendingCount()} />
+        <GenerationPage onNavigate={setActiveView} onReviewed={() => void loadPendingCount()} />
       ) : activeView === "review" ? (
-        <QuestionBankPage />
+        <QuestionBankPage onReviewed={() => void loadPendingCount()} />
+      ) : activeView === "settings" ? (
+        <SettingsPage />
       ) : (
         <PaperBuilderPage onOpenQuestionBank={() => setActiveView("review")} />
       )}

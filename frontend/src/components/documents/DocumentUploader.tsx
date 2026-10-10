@@ -1,4 +1,5 @@
 import { type ChangeEvent, type DragEvent, type FormEvent, useRef, useState } from "react";
+import { useSubjects } from "../../hooks/useSubjects";
 import { ApiError } from "../../api/client";
 import { uploadDocument } from "../../api/documents";
 import type { UploadDocumentResult } from "../../types/documents";
@@ -32,6 +33,7 @@ function formatFileSize(bytes: number): string {
 }
 
 export function DocumentUploader({ onUploaded }: DocumentUploaderProps) {
+  const { subjects } = useSubjects();
   const inputRef = useRef<HTMLInputElement>(null);
   const [file, setFile] = useState<File | null>(null);
   const [subjectId, setSubjectId] = useState("");
@@ -95,13 +97,10 @@ export function DocumentUploader({ onUploaded }: DocumentUploaderProps) {
       const result = await uploadDocument({ file, subjectId, unit, sourceType });
       await onUploaded(result);
       setSuccess(
-        result.status === "processing"
-          ? "Upload received! Extraction & chunking has started in the background."
-          : "Study material uploaded and ready.",
+        "File uploaded. We’re preparing it now; the status will update automatically.",
       );
       setFile(null);
-      setSubjectId("");
-      setUnit("");
+
       if (inputRef.current) {
         inputRef.current.value = "";
       }
@@ -120,9 +119,9 @@ export function DocumentUploader({ onUploaded }: DocumentUploaderProps) {
     <section className="content-panel upload-panel" aria-labelledby="upload-title">
       <div className="panel-heading">
         <div>
-          <p className="eyebrow">New Source</p>
+          <p className="eyebrow">STEP 1</p>
           <h2 id="upload-title">Add Study Material</h2>
-          <p>Upload a source and set metadata for retrieval.</p>
+          <p>Choose a file and tell us which subject it belongs to.</p>
         </div>
       </div>
 
@@ -147,6 +146,10 @@ export function DocumentUploader({ onUploaded }: DocumentUploaderProps) {
           onDragOver={(event) => event.preventDefault()}
           onDragLeave={() => setIsDragging(false)}
           onDrop={handleDrop}
+          role="button"
+          tabIndex={file ? -1 : 0}
+          aria-label="Choose a study material file"
+          onKeyDown={(event) => { if (!file && (event.key === "Enter" || event.key === " ")) { event.preventDefault(); inputRef.current?.click(); } }}
           onClick={() => {
             if (!file && inputRef.current) {
               inputRef.current.click();
@@ -187,18 +190,22 @@ export function DocumentUploader({ onUploaded }: DocumentUploaderProps) {
           )}
         </div>
 
+        <datalist id="existing-subjects">{subjects.map((subject) => <option key={subject.id} value={subject.name} />)}</datalist>
         <div className="field-grid">
           <label className="field">
-            <span>Subject <small>Optional</small></span>
+            <span>Subject name</span>
             <input
               type="text"
               value={subjectId}
               onChange={(event) => setSubjectId(event.target.value)}
-              placeholder="e.g. CSE, CS401, OS"
+              placeholder="e.g. Biology or Computer Science"
+              list="existing-subjects"
+              required
+              maxLength={255}
             />
           </label>
           <label className="field">
-            <span>Unit <small>Optional</small></span>
+            <span>Unit or chapter <small>Optional</small></span>
             <input
               type="text"
               value={unit}

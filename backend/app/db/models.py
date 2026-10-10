@@ -174,3 +174,14 @@ class PaperQuestion(Base):
     section: Mapped[str] = mapped_column(String(100), nullable=False)
     paper: Mapped[Paper] = relationship(back_populates="questions")
     question: Mapped[Question] = relationship()
+
+
+class AISettings(Base):
+    """One shared configuration for this single-workspace application."""
+
+    __tablename__ = "ai_settings"
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+    provider: Mapped[str] = mapped_column(String(32), nullable=False)
+    model: Mapped[str] = mapped_column(String(255), nullable=False)
+    api_key: Mapped[str | None] = mapped_column(Text, nullable=True)

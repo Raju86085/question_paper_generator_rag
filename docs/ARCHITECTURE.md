@@ -131,7 +131,7 @@ probes importability via `find_spec` without paying the cost of loading the mode
 `services/retrieval/hybrid.py`. Metadata filtering happens in SQL first
 (`services/retrieval/context.py`): status must be `ready`, and subject and unit narrow the
 candidate set. The unit filter matches `Unit 1`, `unit-1`, and `1` against however the
-unit was recorded, and falls back to the unfiltered set rather than returning nothing.
+unit was recorded, and returns no matches when that unit has no material. It never falls back to another unit.
 
 Each surviving candidate is scored:
 
@@ -232,7 +232,7 @@ A question is skipped when:
 
 - its type is absent from a non-empty `type_mix` (an unrequested type must not pad the paper);
 - its type has already met its requested count;
-- its unit has reached its `unit_weightage` cap;
+- its unit is absent from a non-empty `unit_weightage`, or adding its marks would exceed that unit’s cap;
 - adding it would exceed `total_marks`.
 
 Selection stops once the total is met exactly. Any shortfall is reported in `warnings`
@@ -275,7 +275,7 @@ Known limitations.
 
 ## 13. Testing strategy
 
-44 tests, no network access required.
+53 tests, no network access required.
 
 | Level | Coverage |
 |---|---|
@@ -300,3 +300,18 @@ Each fixture builds a fresh in-memory database, so tests are order-independent.
    recall@k to justify the 0.7 vector weighting empirically.
 5. **Answer-quality evaluation** — sample generated questions and score them for
    groundedness, Bloom-level fidelity, and language quality against a human baseline.
+
+## 15. Saved AI settings and usability
+
+The authenticated `/api/settings/ai` endpoints store one shared workspace configuration
+in the new `ai_settings` table. Environment values are used until the first save.
+Requests resolve configuration through their database session, so a saved provider,
+model, or key takes effect immediately without changing process-wide settings.
+Responses expose only `api_key_configured`; blank key input preserves the saved key.
+Keys are stored in plaintext in the backend database, which must be access-controlled.
+
+The UI follows Upload → Create → Review → Build. Creation and assembly select a
+subject explicitly. Upload status polls every three seconds while files are pending.
+Advanced generation controls stay in More options. Paper creation shows approved
+inventory and supports automatic or custom question mixes and answer-key downloads.
+Difficulty-ratio selection remains unimplemented.

@@ -61,3 +61,15 @@ def test_unit_weightage_caps_marks_per_unit() -> None:
     )
 
     assert sorted(question.unit for question in selected) == ["Unit 1", "Unit 2"]
+
+
+def test_unit_cap_checks_marks_of_next_question() -> None:
+    pool = [_question(1, "short_answer", 3), _question(2, "short_answer", 4)]
+    selected, _ = select_questions(pool, Blueprint(total_marks=10, unit_weightage={"Unit 1": 5}))
+    assert sum(question.marks for question in selected) <= 5
+
+
+def test_units_outside_requested_distribution_are_excluded() -> None:
+    pool = [_question(1, "short_answer", 5, "Unit 2"), _question(2, "short_answer", 5, "Unit 1")]
+    selected, _ = select_questions(pool, Blueprint(total_marks=10, unit_weightage={"Unit 1": 10}))
+    assert [question.unit for question in selected] == ["Unit 1"]

@@ -5,9 +5,10 @@ from sqlalchemy.orm import Session
 from app.db.models import Question, QuestionStatus
 from app.db.session import get_db
 from app.schemas.generation import GenerationRequest, GenerationResponse
-from app.services.generation import GenerationContext, active_provider, generate_questions
+from app.services.generation import GenerationContext, generate_questions
 from app.services.question_bank.deduplication import approved_pool, find_duplicate
 from app.services.retrieval import fetch_ranked_context
+from app.services.ai_settings import get_ai_configuration
 
 
 router = APIRouter(tags=["generation"])
@@ -24,8 +25,9 @@ def generate(payload: GenerationRequest, db: Session = Depends(get_db)) -> Gener
     if not contexts:
         raise HTTPException(status_code=404, detail=NO_MATERIAL_DETAIL)
 
+    configuration = get_ai_configuration(db)
     try:
-        generated = generate_questions(payload, contexts)
+        generated = generate_questions(payload, contexts, configuration=configuration)
     except RuntimeError as exc:
         raise HTTPException(status_code=502, detail=str(exc)) from exc
 
@@ -55,7 +57,7 @@ def generate(payload: GenerationRequest, db: Session = Depends(get_db)) -> Gener
         item.id = question.id
         persisted.append(item)
     db.commit()
-    return GenerationResponse(questions=persisted, provider=active_provider())
+    return GenerationResponse(questions=persisted, provider=configuration.provider)
 
 
 def _retrieve_contexts(payload: GenerationRequest, db: Session) -> list[GenerationContext]:

@@ -6,15 +6,14 @@ network call or an API key.
 
 from __future__ import annotations
 
-from collections.abc import Sequence
 import json
 import logging
+from collections.abc import Sequence
 from typing import Any, Protocol
 
-from app.core.config import settings
 from app.schemas.generation import GeneratedQuestion, GenerationRequest
+from app.services.ai_settings import AIConfiguration, get_ai_configuration
 from app.services.generation.prompts import build_system_prompt, build_user_prompt
-
 
 logger = logging.getLogger(__name__)
 
@@ -31,12 +30,13 @@ class ChatClient(Protocol):
     chat: Any
 
 
-def build_client() -> ChatClient:
+def build_client(configuration: AIConfiguration | None = None) -> ChatClient:
     """Construct a real OpenAI client from configuration."""
 
-    if not settings.llm_api_key:
+    configuration = configuration or get_ai_configuration()
+    if not configuration.api_key:
         raise GenerationProviderError(
-            "LLM_API_KEY is required when LLM_PROVIDER=openai. Add it to backend/.env."
+            "LLM_API_KEY is required when LLM_PROVIDER=openai. Add it in Settings or backend/.env."
         )
     try:
         from openai import OpenAI
@@ -44,7 +44,7 @@ def build_client() -> ChatClient:
         raise GenerationProviderError(
             "OpenAI support requires the openai package. Install the backend dependencies."
         ) from exc
-    return OpenAI(api_key=settings.llm_api_key)
+    return OpenAI(api_key=configuration.api_key)
 
 
 def generate_with_openai(
@@ -52,13 +52,15 @@ def generate_with_openai(
     contexts: Sequence[Any],
     *,
     client: ChatClient | None = None,
+    configuration: AIConfiguration | None = None,
 ) -> list[GeneratedQuestion]:
     """Ask the model for grounded questions and validate what comes back."""
 
-    client = client or build_client()
+    configuration = configuration or get_ai_configuration()
+    client = client or build_client(configuration)
     try:
         response = client.chat.completions.create(
-            model=settings.llm_model,
+            model=configuration.model,
             temperature=0.3,
             response_format={"type": "json_object"},
             messages=[
@@ -69,7 +71,7 @@ def generate_with_openai(
     except GenerationProviderError:
         raise
     except Exception as exc:  # The SDK raises provider-specific errors.
-        raise GenerationProviderError(f"The LLM request failed: {exc}") from exc
+        raise GenerationProviderError("The AI request failed. Check the API key and model in Settings, then try again.") from exc
 
     content = _extract_content(response)
     raw_questions = _parse_payload(content)

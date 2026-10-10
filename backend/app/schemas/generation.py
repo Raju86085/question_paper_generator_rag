@@ -26,8 +26,8 @@ class GenerationRequest(BaseModel):
 
     @model_validator(mode="after")
     def require_scope(self) -> "GenerationRequest":
-        if not self.unit and not self.topic:
-            raise ValueError("unit or topic is required")
+        if not self.subject_id and not self.unit and not self.topic:
+            raise ValueError("subject, unit or topic is required")
         return self
 
 

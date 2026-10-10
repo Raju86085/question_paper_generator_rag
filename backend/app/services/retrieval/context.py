@@ -12,7 +12,10 @@ from sqlalchemy import select
 from sqlalchemy.orm import Session
 
 from app.db.models import Chunk, Document, DocumentStatus
-from app.services.embeddings.local import EmbeddingUnavailableError, LocalEmbeddingProvider
+from app.services.embeddings.local import (
+    EmbeddingUnavailableError,
+    LocalEmbeddingProvider,
+)
 from app.services.retrieval.hybrid import RetrievalCandidate, rank_candidates
 
 
@@ -56,7 +59,10 @@ def fetch_ranked_context(
             chunk_id=str(chunk.id),
             text=chunk.text,
             embedding=chunk.embedding or [],
-            metadata={"document": document, "heading": (chunk.metadata_ or {}).get("heading")},
+            metadata={
+                "document": document,
+                "heading": (chunk.metadata_ or {}).get("heading"),
+            },
         )
         for chunk, document in rows
     ]
@@ -88,7 +94,7 @@ def fetch_ranked_context(
 
 
 def _candidate_rows(db: Session, *, subject_id: int | None, unit: str | None):
-    """Narrow to ready chunks, preferring the requested unit but never returning nothing."""
+    """Narrow to ready chunks, matching the requested unit without crossing unit boundaries."""
 
     statement = (
         select(Chunk, Document)
@@ -100,10 +106,11 @@ def _candidate_rows(db: Session, *, subject_id: int | None, unit: str | None):
 
     if unit and unit.strip():
         rows = db.execute(
-            statement.where(_unit_filter(unit.strip())).order_by(Document.id, Chunk.index)
+            statement.where(_unit_filter(unit.strip())).order_by(
+                Document.id, Chunk.index
+            )
         ).all()
-        if rows:
-            return rows
+        return rows
 
     return db.execute(statement.order_by(Document.id, Chunk.index)).all()
 
@@ -111,11 +118,19 @@ def _candidate_rows(db: Session, *, subject_id: int | None, unit: str | None):
 def _unit_filter(unit: str):
     """Match 'Unit 1', 'unit-1', and '1' against however the unit was recorded."""
 
-    condition = (Document.unit == unit) | (Document.unit.ilike(f"%{unit}%"))
+    from sqlalchemy import func
+
+    normalised = func.lower(
+        func.replace(
+            func.replace(
+                func.replace(func.lower(func.trim(Document.unit)), "unit", ""), "-", ""
+            ),
+            "_",
+            "",
+        )
+    )
     bare = unit.casefold().replace("unit", "").replace("-", "").replace("_", "").strip()
-    if bare:
-        condition = condition | (Document.unit.ilike(f"%{bare}%"))
-    return condition
+    return func.trim(normalised) == bare
 
 
 def embed_query(query: str, candidates: list[RetrievalCandidate]) -> list[float]:

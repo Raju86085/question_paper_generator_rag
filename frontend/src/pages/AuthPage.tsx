@@ -41,8 +41,8 @@ export function AuthPage({ onAuthenticated }: AuthPageProps) {
               <line x1="16" y1="17" x2="8" y2="17"></line>
             </svg>
           </div>
-          <h1>ExamForge RAG</h1>
-          <p className="auth-subtitle">AI-Assisted Question Paper Generator</p>
+          <h1>ExamForge</h1>
+          <p className="auth-subtitle">Create question papers from your own study materials.</p>
         </div>
 
         <div className="auth-tabs">
@@ -67,6 +67,7 @@ export function AuthPage({ onAuthenticated }: AuthPageProps) {
             <span>Email Address</span>
             <input
               type="email"
+              autoComplete="email"
               value={email}
               onChange={(event) => setEmail(event.target.value)}
               placeholder="faculty@university.edu"
@@ -78,7 +79,8 @@ export function AuthPage({ onAuthenticated }: AuthPageProps) {
             <span>Password</span>
             <input
               type="password"
-              minLength={8}
+              minLength={isSignup ? 8 : undefined}
+              autoComplete={isSignup ? "new-password" : "current-password"}
               value={password}
               onChange={(event) => setPassword(event.target.value)}
               placeholder="••••••••••••"

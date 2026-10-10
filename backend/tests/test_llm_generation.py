@@ -177,7 +177,7 @@ def test_generate_endpoint_uses_the_configured_llm(client: TestClient, db_sessio
     )
     monkeypatch.setattr(settings, "llm_provider", "openai")
     monkeypatch.setattr(
-        "app.services.generation.openai_provider.build_client", lambda: FakeClient(content)
+        "app.services.generation.openai_provider.build_client", lambda configuration=None: FakeClient(content)
     )
 
     response = client.post(

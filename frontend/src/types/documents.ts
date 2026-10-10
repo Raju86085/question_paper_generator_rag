@@ -4,6 +4,8 @@ export interface DocumentRecord {
   id: string;
   filename: string;
   subject: string | null;
+  subjectId: string | null;
+  errorMessage: string | null;
   unit: string | null;
   sourceType: string | null;
   status: DocumentStatus;

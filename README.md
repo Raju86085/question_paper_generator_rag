@@ -61,7 +61,7 @@ backend/
       assembly/           blueprint-constrained question selection
       exports/            shared layout + PDF and DOCX writers
     workers/              background document processing pipeline
-  tests/                  44 tests: API, integration, and unit
+  tests/                  53 tests: API, integration, and unit
 frontend/
   src/
     api/                  typed client functions per resource
@@ -80,6 +80,21 @@ There is no `alembic/` directory: tables are created on startup by `init_db()`. 
 ## Running locally
 
 Backend requires Python 3.11+; frontend requires Node.js 18+.
+
+### Start both services
+
+With backend dependencies installed in `backend/.venv` and frontend dependencies
+installed with `npm install`, run this from the repository root:
+
+```bash
+./run-local.sh
+```
+
+Open <http://localhost:5173>, create an account, and follow the four steps on Home.
+The API runs at <http://localhost:8000>. Press Ctrl+C to stop both services.
+The script uses polling for frontend file changes to accommodate machines with
+limited file watchers. Optional semantic embeddings can be installed later;
+keyword retrieval and offline generation work without them.
 
 ### Backend
 
@@ -107,7 +122,7 @@ npm run dev
 
 ```bash
 cd backend
-python -m pytest -q                # 44 tests
+python -m pytest -q                # 53 tests
 cd ../frontend
 npm run build                      # type-checks and builds
 ```
@@ -128,6 +143,20 @@ All backend settings live in `backend/.env`.
 | `LLM_API_KEY` | *(empty)* | Required when `LLM_PROVIDER=openai`. |
 | `LLM_MODEL` | `gpt-4o-mini` | Any chat-completions model. |
 | `DEBUG` | `true` | FastAPI debug mode. |
+
+### AI settings in the app
+
+Open **Settings** from the sidebar to select OpenAI or offline templates, enter a
+model name, and save an API key. Saved settings apply to the shared workspace and
+take effect on the next generation request without restarting the server. Before
+settings are saved, the app uses the `LLM_*` environment variables.
+
+Leave the API key blank to retain the existing key. Enter a replacement to rotate
+it, or select offline templates and check **Remove the saved key** to remove it.
+The authenticated `GET /api/settings/ai` and `PUT /api/settings/ai` endpoints return
+only whether a key is configured, never the key itself. Credentials are stored in
+the server database in plaintext; restrict access to the database and its backups.
+All signed-in users can change these shared settings in the current single-workspace app.
 
 ### Choosing a generator
 
@@ -184,13 +213,14 @@ index their chunks.
 
 ## API reference
 
-25 operations. `POST /api/questions/{id}/approve` and `/reject` require a bearer token.
+AI settings and question approve/reject operations require a bearer token.
 
 | Method | Path | Purpose |
 |---|---|---|
 | GET | `/health`, `/api/health` | Liveness check. |
 | POST | `/api/auth/signup`, `/api/auth/login` | Returns a bearer token. |
 | GET | `/api/auth/me` | Current user. |
+| GET/PUT | `/api/settings/ai` | Read or save the shared AI provider, model, and credentials (**auth required**). |
 | GET/POST | `/api/subjects` | List and create subjects. |
 | GET/PATCH | `/api/subjects/{id}` | Read and update a subject. |
 | POST | `/api/documents/upload` | Multipart upload; returns `202` and processes in the background. |
@@ -221,7 +251,7 @@ These are deliberate scope boundaries, not defects to be discovered during a dem
 - **No migrations.** `init_db()` calls `create_all()` at startup, which creates missing
   tables but never alters existing ones. Adding Alembic is required before running
   against a database that already holds data.
-- **Uneven authentication.** Only the approve and reject endpoints require a token.
+- **Uneven authentication.** Only AI settings and the approve and reject endpoints require a token.
   Upload, generation, assembly, and export are open, which suits a single-tenant
   demonstration but not a shared deployment.
 - **Duplicate detection is pairwise.** Every new question is compared against the

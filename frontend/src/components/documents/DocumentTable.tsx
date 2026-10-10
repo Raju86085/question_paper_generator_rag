@@ -8,10 +8,10 @@ interface DocumentTableProps {
 }
 
 const statusLabels: Record<DocumentStatus, string> = {
-  uploaded: "Uploaded",
-  processing: "Processing",
+  uploaded: "Waiting…",
+  processing: "Preparing…",
   ready: "Ready",
-  failed: "Failed",
+  failed: "Needs attention",
   unknown: "Unknown",
 };
 
@@ -78,7 +78,7 @@ export function DocumentTable({ documents, error, isLoading, onRetry }: Document
         <thead>
           <tr>
             <th scope="col">Document</th>
-            <th scope="col">Context</th>
+            <th scope="col">Subject & unit</th>
             <th scope="col">Source</th>
             <th scope="col">Status</th>
             <th scope="col">Submitted</th>
@@ -100,6 +100,7 @@ export function DocumentTable({ documents, error, isLoading, onRetry }: Document
               <td className="source-cell">{labelForSourceType(document.sourceType)}</td>
               <td>
                 <span className={`status-pill is-${document.status}`}>{statusLabels[document.status]}</span>
+                {document.errorMessage && <p className="document-error">{document.errorMessage}</p>}
               </td>
               <td className="date-cell">{formatDate(document.createdAt)}</td>
             </tr>

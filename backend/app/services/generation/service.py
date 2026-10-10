@@ -7,9 +7,12 @@ from dataclasses import dataclass
 
 from app.core.config import settings
 from app.schemas.generation import GeneratedQuestion, GenerationRequest
-from app.services.generation.openai_provider import GenerationProviderError, generate_with_openai
+from app.services.ai_settings import AIConfiguration
+from app.services.generation.openai_provider import (
+    GenerationProviderError,
+    generate_with_openai,
+)
 from app.services.generation.template_provider import generate_with_template
-
 
 TEMPLATE_PROVIDER = "template"
 OPENAI_PROVIDER = "openai"
@@ -34,6 +37,7 @@ def generate_questions(
     contexts: Sequence[GenerationContext],
     *,
     client: object | None = None,
+    configuration: AIConfiguration | None = None,
 ) -> list[GeneratedQuestion]:
     """Generate questions from the supplied context without inventing source facts.
 
@@ -44,11 +48,11 @@ def generate_questions(
     if not contexts:
         return []
 
-    provider = active_provider()
+    provider = configuration.provider if configuration else active_provider()
     if provider == OPENAI_PROVIDER:
-        return generate_with_openai(request, contexts, client=client)
+        return generate_with_openai(request, contexts, client=client, configuration=configuration)
     if provider != TEMPLATE_PROVIDER:
         raise GenerationProviderError(
-            f"Unknown LLM_PROVIDER '{settings.llm_provider}'. Use 'openai' or 'template'."
+            f"Unknown LLM_PROVIDER '{provider}'. Use 'openai' or 'template'."
         )
     return generate_with_template(request, contexts)

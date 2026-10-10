@@ -18,14 +18,14 @@ export interface PaperResult {
   questions: PaperQuestion[];
 }
 
-export function assemblePaper(input: { total_marks: number; type_mix: Record<string, number>; unit_weightage: Record<string, number> }) {
+export function assemblePaper(input: { subject_id: number; total_marks: number; type_mix: Record<string, number>; unit_weightage: Record<string, number> }) {
   return apiRequest<PaperResult>("/papers/assemble", {
     method: "POST",
     headers: { "Content-Type": "application/json" },
-    body: JSON.stringify({ blueprint: { ...input, difficulty_ratio: {} } }),
+    body: JSON.stringify({ subject_id: input.subject_id, blueprint: { total_marks: input.total_marks, type_mix: input.type_mix, unit_weightage: input.unit_weightage, difficulty_ratio: {} } }),
   });
 }
 
-export function paperExportUrl(paperId: number, format: "pdf" | "docx") {
-  return `${API_BASE_URL}/papers/${paperId}/export?format=${format}`;
+export function paperExportUrl(paperId: number, format: "pdf" | "docx", includeAnswerKey = false) {
+  return `${API_BASE_URL}/papers/${paperId}/export?format=${format}&include_answer_key=${includeAnswerKey}`;
 }

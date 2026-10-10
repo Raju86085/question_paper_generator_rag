@@ -19,7 +19,9 @@ def select_questions(questions: list[Question], blueprint: Blueprint) -> tuple[l
         if requested_count is not None and type_counts[question.question_type] >= requested_count:
             continue
         unit_target = blueprint.unit_weightage.get(question.unit or "")
-        if unit_target is not None and unit_marks[question.unit or ""] >= unit_target:
+        if blueprint.unit_weightage and unit_target is None:
+            continue
+        if unit_target is not None and unit_marks[question.unit or ""] + question.marks > unit_target:
             continue
         if sum(item.marks for item in selected) + question.marks > blueprint.total_marks:
             continue

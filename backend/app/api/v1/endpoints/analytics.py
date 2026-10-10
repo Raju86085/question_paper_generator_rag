@@ -6,7 +6,7 @@ from app.db.models import Chunk, Document, DocumentStatus, Paper, Question, Ques
 from app.db.session import get_db
 from app.schemas.analytics import AnalyticsResponse
 from app.services.embeddings import embeddings_available
-from app.services.generation import active_provider
+from app.services.ai_settings import get_ai_configuration
 
 
 router = APIRouter(prefix="/analytics", tags=["analytics"])
@@ -34,5 +34,5 @@ def dashboard(db: Session = Depends(get_db)) -> AnalyticsResponse:
         chunks_embedded=chunks_embedded,
         # Both halves of hybrid retrieval must be present for semantic search to run.
         semantic_search_enabled=bool(chunks_embedded) and embeddings_available(),
-        generation_provider=active_provider(),
+        generation_provider=get_ai_configuration(db).provider,
     )
