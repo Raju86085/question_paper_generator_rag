@@ -60,6 +60,10 @@ export async function apiRequest<T>(path: string, init: RequestInit = {}): Promi
     ? await response.json().catch(() => null)
     : await response.text().catch(() => "");
 
+  if (response.status === 401 && !path.startsWith("/auth/")) {
+    window.dispatchEvent(new Event("qp-session-expired"));
+  }
+
   if (!response.ok) {
     throw new ApiError(
       getErrorMessage(payload) || `Request failed with status ${response.status}.`,

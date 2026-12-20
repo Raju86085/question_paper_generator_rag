@@ -25,7 +25,7 @@ export interface GenerateQuestionInput {
 }
 
 export function generateQuestions(input: GenerateQuestionInput) {
-  return apiRequest<{ questions: GeneratedQuestion[] }>("/generate", {
+  return apiRequest<{ questions: GeneratedQuestion[]; provider: string }>("/generate", {
     method: "POST",
     headers: { "Content-Type": "application/json" },
     body: JSON.stringify(input),

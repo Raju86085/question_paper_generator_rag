@@ -53,8 +53,13 @@ export function DocumentsPage({
         <section className="content-panel library-panel" aria-labelledby="library-title">
           <div className="panel-heading panel-heading-inline">
             <div>
+<<<<<<< HEAD
               <p className="eyebrow">Your files</p>
               <h2 id="library-title">Study materials</h2>
+=======
+              <p className="eyebrow">YOUR LIBRARY</p>
+              <h2 id="library-title">Your study materials</h2>
+>>>>>>> 1a813fb4eaff5c2916cba797b388b19cb15c96ad
             </div>
             <span className="badge-counter">{filteredDocuments.length} files</span>
           </div>

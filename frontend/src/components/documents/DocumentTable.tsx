@@ -8,10 +8,10 @@ interface DocumentTableProps {
 }
 
 const statusLabels: Record<DocumentStatus, string> = {
-  uploaded: "Uploaded",
-  processing: "Processing",
+  uploaded: "Waiting…",
+  processing: "Preparing…",
   ready: "Ready",
-  failed: "Failed",
+  failed: "Needs attention",
   unknown: "Unknown",
 };
 
@@ -42,7 +42,14 @@ function labelForSourceType(value: string | null): string {
 
 export function DocumentTable({ documents, error, isLoading, onRetry }: DocumentTableProps) {
   if (isLoading) {
-    return <div className="table-placeholder" role="status">Loading materials...</div>;
+    return (
+      <div className="skeleton-stack" role="status" aria-busy="true" aria-label="Loading materials">
+        <div className="skeleton-row" />
+        <div className="skeleton-row" />
+        <div className="skeleton-row" />
+        <div className="skeleton-row" />
+      </div>
+    );
   }
 
   if (error) {
@@ -70,9 +77,15 @@ export function DocumentTable({ documents, error, isLoading, onRetry }: Document
       <table className="document-table">
         <thead>
           <tr>
+<<<<<<< HEAD
             <th scope="col">File</th>
             <th scope="col">Subject / Unit</th>
             <th scope="col">Type</th>
+=======
+            <th scope="col">Document</th>
+            <th scope="col">Subject & unit</th>
+            <th scope="col">Source</th>
+>>>>>>> 1a813fb4eaff5c2916cba797b388b19cb15c96ad
             <th scope="col">Status</th>
             <th scope="col">Uploaded</th>
           </tr>
@@ -93,6 +106,7 @@ export function DocumentTable({ documents, error, isLoading, onRetry }: Document
               <td className="source-cell">{labelForSourceType(document.sourceType)}</td>
               <td>
                 <span className={`status-pill is-${document.status}`}>{statusLabels[document.status]}</span>
+                {document.errorMessage && <p className="document-error">{document.errorMessage}</p>}
               </td>
               <td className="date-cell">{formatDate(document.createdAt)}</td>
             </tr>

@@ -82,11 +82,15 @@ class Chunk(Base):
     )
     index: Mapped[int] = mapped_column(Integer, nullable=False)
     text: Mapped[str] = mapped_column(Text, nullable=False)
-    metadata_: Mapped[dict[str, Any] | None] = mapped_column("metadata", JSON, nullable=True)
+    # none_as_null keeps a missing value as SQL NULL. Without it SQLAlchemy stores
+    # the JSON token 'null', which every "IS NOT NULL" check would count as present.
+    metadata_: Mapped[dict[str, Any] | None] = mapped_column(
+        "metadata", JSON(none_as_null=True), nullable=True
+    )
     char_start: Mapped[int | None] = mapped_column(Integer, nullable=True)
     char_end: Mapped[int | None] = mapped_column(Integer, nullable=True)
     vector_id: Mapped[str | None] = mapped_column(String(255), nullable=True, index=True)
-    embedding: Mapped[list[float] | None] = mapped_column(JSON, nullable=True)
+    embedding: Mapped[list[float] | None] = mapped_column(JSON(none_as_null=True), nullable=True)
     created_at: Mapped[datetime] = mapped_column(
         DateTime(timezone=True), server_default=func.now(), nullable=False
     )
@@ -170,3 +174,14 @@ class PaperQuestion(Base):
     section: Mapped[str] = mapped_column(String(100), nullable=False)
     paper: Mapped[Paper] = relationship(back_populates="questions")
     question: Mapped[Question] = relationship()
+
+
+class AISettings(Base):
+    """One shared configuration for this single-workspace application."""
+
+    __tablename__ = "ai_settings"
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+    provider: Mapped[str] = mapped_column(String(32), nullable=False)
+    model: Mapped[str] = mapped_column(String(255), nullable=False)
+    api_key: Mapped[str | None] = mapped_column(Text, nullable=True)

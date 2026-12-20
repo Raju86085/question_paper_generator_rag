@@ -162,8 +162,18 @@ def update_document_status(
 def get_document(document_id: int, db: Session = Depends(get_db)) -> DocumentDetail:
     document = _get_document_or_404(document_id, db)
     chunk_count = db.scalar(select(func.count()).select_from(Chunk).where(Chunk.document_id == document.id)) or 0
+    embedded_count = (
+        db.scalar(
+            select(func.count())
+            .select_from(Chunk)
+            .where(Chunk.document_id == document.id, Chunk.embedding.is_not(None))
+        )
+        or 0
+    )
     return DocumentDetail(
         **DocumentRead.model_validate(document).model_dump(),
         has_extracted_text=bool(document.raw_text and document.raw_text.strip()),
         chunk_count=chunk_count,
+        embedded_chunk_count=embedded_count,
+        semantic_search_ready=embedded_count > 0,
     )

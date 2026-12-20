@@ -1,3 +1,10 @@
+import { useCountUp } from "../../hooks/useCountUp";
+
+/** Isolated so the count-up hook is called once per card, never in a loop body. */
+function StatValue({ value }: { value: number }) {
+  return <strong className="stat-value">{useCountUp(value)}</strong>;
+}
+
 interface DashboardStatsProps {
   total: number;
   ready: number;
@@ -64,7 +71,7 @@ export function DashboardStats({ total, ready, processing, failed }: DashboardSt
           <div className="stat-card-top">
             <span className="stat-icon-wrap">{stat.icon}</span>
           </div>
-          <strong className="stat-value">{stat.value}</strong>
+          <StatValue value={stat.value} />
           <p className="stat-label">{stat.label}</p>
           <span className="stat-note">{stat.note}</span>
         </article>

@@ -42,7 +42,12 @@ export function AuthPage({ onAuthenticated }: AuthPageProps) {
               <line x1="16" y1="17" x2="8" y2="17"></line>
             </svg>
           </div>
+<<<<<<< HEAD
           <h1>Question Paper Generator</h1>
+=======
+          <h1>ExamForge</h1>
+          <p className="auth-subtitle">Create question papers from your own study materials.</p>
+>>>>>>> 1a813fb4eaff5c2916cba797b388b19cb15c96ad
         </div>
 
         <div className="auth-tabs">
@@ -67,6 +72,7 @@ export function AuthPage({ onAuthenticated }: AuthPageProps) {
             <span>Email Address</span>
             <input
               type="email"
+              autoComplete="email"
               value={email}
               onChange={(event) => setEmail(event.target.value)}
               placeholder="faculty@university.edu"
@@ -74,6 +80,7 @@ export function AuthPage({ onAuthenticated }: AuthPageProps) {
             />
           </label>
 
+<<<<<<< HEAD
           <div className="field">
             <label htmlFor="auth-password">Password</label>
             <div className="password-input-wrapper">
@@ -121,6 +128,20 @@ export function AuthPage({ onAuthenticated }: AuthPageProps) {
               </button>
             </div>
           </div>
+=======
+          <label className="field">
+            <span>Password</span>
+            <input
+              type="password"
+              minLength={isSignup ? 8 : undefined}
+              autoComplete={isSignup ? "new-password" : "current-password"}
+              value={password}
+              onChange={(event) => setPassword(event.target.value)}
+              placeholder="••••••••••••"
+              required
+            />
+          </label>
+>>>>>>> 1a813fb4eaff5c2916cba797b388b19cb15c96ad
 
           {isSignup && (
             <label className="field">

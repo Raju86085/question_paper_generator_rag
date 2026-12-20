@@ -1,3 +1,4 @@
+import { getSubjects } from "./subjects";
 import { apiRequest } from "./client";
 import type {
   DocumentRecord,
@@ -80,6 +81,8 @@ function normalizeDocument(value: unknown, index: number): DocumentRecord {
       asString(record.subject_id) ||
       asString(metadata.subject) ||
       asString(metadata.subject_id),
+    subjectId: asString(record.subject_id),
+    errorMessage: asString(record.error_message),
     unit: asString(record.unit) || asString(metadata.unit),
     sourceType:
       asString(record.source_type) ||
@@ -96,8 +99,17 @@ function normalizeDocument(value: unknown, index: number): DocumentRecord {
 }
 
 export async function getDocuments(): Promise<DocumentRecord[]> {
-  const payload = await apiRequest<unknown>("/documents");
-  return pickDocumentRows(payload).map(normalizeDocument);
+  const subjects = await getSubjects();
+  const names = new Map(subjects.map((subject) => [String(subject.id), subject.name]));
+  const rows: unknown[] = [];
+  let skip = 0;
+  while (true) {
+    const payload = await apiRequest<{ items: unknown[]; total: number }>(`/documents?limit=200&skip=${skip}`);
+    rows.push(...pickDocumentRows(payload));
+    skip += payload.items.length;
+    if (skip >= payload.total || !payload.items.length) break;
+  }
+  return rows.map(normalizeDocument).map((document) => ({ ...document, subject: document.subjectId ? names.get(document.subjectId) || document.subject : null }));
 }
 
 export async function uploadDocument(input: UploadDocumentInput): Promise<UploadDocumentResult> {
