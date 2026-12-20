@@ -64,6 +64,7 @@ rag_question_paper_generator_api.egg-info/dependency_links.txt
 rag_question_paper_generator_api.egg-info/requires.txt
 rag_question_paper_generator_api.egg-info/top_level.txt
 tests/test_documents.py
+tests/test_full_scenario.py
 tests/test_generation.py
 tests/test_health.py
 tests/test_subjects.py

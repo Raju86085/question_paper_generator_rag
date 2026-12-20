@@ -1,8 +1,15 @@
-import { FormEvent, useState } from "react";
+import { FormEvent, useCallback, useEffect, useMemo, useState } from "react";
 import { ApiError } from "../api/client";
-import { generateQuestions, type GeneratedQuestion, approveQuestion } from "../api/generation";
+import { generateQuestions } from "../api/generation";
+import { approveQuestion, getQuestions, type SavedQuestion } from "../api/questions";
+import type { DocumentRecord } from "../types/documents";
 
-export function GenerationPage() {
+interface GenerationPageProps {
+  documents: DocumentRecord[];
+}
+
+export function GenerationPage({ documents }: GenerationPageProps) {
+  const [documentId, setDocumentId] = useState("");
   const [unit, setUnit] = useState("");
   const [topic, setTopic] = useState("");
   const [type, setType] = useState("short_answer");
@@ -10,18 +17,67 @@ export function GenerationPage() {
   const [bloom, setBloom] = useState("understand");
   const [marks, setMarks] = useState(5);
   const [count, setCount] = useState(3);
-  const [questions, setQuestions] = useState<GeneratedQuestion[]>([]);
+  const [questions, setQuestions] = useState<SavedQuestion[]>([]);
   const [error, setError] = useState<string | null>(null);
+  const [questionListError, setQuestionListError] = useState<string | null>(null);
+  const [questionActionError, setQuestionActionError] = useState<string | null>(null);
+  const [successMessage, setSuccessMessage] = useState<string | null>(null);
   const [isSubmitting, setIsSubmitting] = useState(false);
-  const [approvedIds, setApprovedIds] = useState<Set<number>>(new Set());
+  const [isLoadingQuestions, setIsLoadingQuestions] = useState(true);
   const [approvingId, setApprovingId] = useState<number | null>(null);
+  const [questionFilter, setQuestionFilter] = useState<"all" | "not_approved" | "approved">("all");
+  const readyDocuments = documents.filter(
+    (document) => document.status === "ready" && /^[1-9]\d*$/.test(document.id),
+  );
+
+  const refreshQuestions = useCallback(async () => {
+    setIsLoadingQuestions(true);
+    setQuestionListError(null);
+    try {
+      setQuestions(await getQuestions());
+    } catch (requestError) {
+      setQuestionListError(
+        requestError instanceof ApiError ? requestError.message : "Questions could not be loaded.",
+      );
+    } finally {
+      setIsLoadingQuestions(false);
+    }
+  }, []);
+
+  useEffect(() => {
+    void refreshQuestions();
+  }, [refreshQuestions]);
+
+  const notApprovedCount = questions.filter((question) => question.status !== "approved").length;
+  const approvedCount = questions.length - notApprovedCount;
+  const visibleQuestions = useMemo(
+    () => questions.filter((question) => {
+      if (questionFilter === "approved") {
+        return question.status === "approved";
+      }
+      if (questionFilter === "not_approved") {
+        return question.status !== "approved";
+      }
+      return true;
+    }),
+    [questionFilter, questions],
+  );
 
   const submit = async (event: FormEvent) => {
     event.preventDefault();
     setError(null);
+    setSuccessMessage(null);
+
+    const selectedDocument = readyDocuments.find((document) => document.id === documentId);
+    if (!selectedDocument) {
+      setError("Choose a ready study material first.");
+      return;
+    }
+
     setIsSubmitting(true);
     try {
       const result = await generateQuestions({
+        document_id: Number(documentId),
         unit: unit.trim() || undefined,
         topic: topic.trim() || undefined,
         question_type: type,
@@ -30,10 +86,14 @@ export function GenerationPage() {
         marks,
         count,
       });
-      setQuestions(result.questions);
       if (result.questions.length === 0) {
-        setError("No questions could be generated from the indexed chunks. Try broadening your topic query or uploading more lecture materials.");
+        setError("No questions were created from this file. Try a different topic.");
+      } else {
+        setSuccessMessage(
+          `${result.questions.length} questions created from ${selectedDocument.filename}.`,
+        );
       }
+      await refreshQuestions();
     } catch (requestError) {
       setError(requestError instanceof ApiError ? requestError.message : "Generation failed.");
     } finally {
@@ -41,14 +101,18 @@ export function GenerationPage() {
     }
   };
 
-  const approve = async (questionId: number | null) => {
-    if (questionId === null) return;
+  const approve = async (questionId: number) => {
     setApprovingId(questionId);
+    setQuestionActionError(null);
     try {
-      await approveQuestion(questionId);
-      setApprovedIds((current) => new Set(current).add(questionId));
+      const updatedQuestion = await approveQuestion(questionId);
+      setQuestions((current) =>
+        current.map((question) => question.id === questionId ? updatedQuestion : question),
+      );
     } catch (requestError) {
-      setError(requestError instanceof ApiError ? requestError.message : "Question approval failed.");
+      setQuestionActionError(
+        requestError instanceof ApiError ? requestError.message : "Question approval failed.",
+      );
     } finally {
       setApprovingId(null);
     }
@@ -61,13 +125,35 @@ export function GenerationPage() {
         <section className="content-panel upload-panel" aria-labelledby="gen-title">
           <div className="panel-heading">
             <div>
-              <p className="eyebrow">Generation Parameters</p>
-              <h2 id="gen-title">Configure Blueprint</h2>
-              <p>Generate grounded questions directly from indexed chunks.</p>
+              <p className="eyebrow">Question settings</p>
+              <h2 id="gen-title">Create questions</h2>
+              <p>Choose a file and question settings.</p>
             </div>
           </div>
 
           <form className="upload-form" onSubmit={submit}>
+            <label className="field">
+              <span>Study material</span>
+              <select
+                value={documentId}
+                onChange={(event) => setDocumentId(event.target.value)}
+                required
+                disabled={readyDocuments.length === 0}
+              >
+                <option value="">
+                  {readyDocuments.length > 0 ? "Choose a ready file" : "No ready files available"}
+                </option>
+                {readyDocuments.map((document) => (
+                  <option value={document.id} key={document.id}>
+                    {document.filename}
+                  </option>
+                ))}
+              </select>
+              {readyDocuments.length === 0 && (
+                <small>Upload a file and wait until its status is Ready.</small>
+              )}
+            </label>
+
             <div className="field-grid">
               <label className="field">
                 <span>Unit <small>Optional</small></span>
@@ -89,11 +175,11 @@ export function GenerationPage() {
             </div>
 
             <label className="field">
-              <span>Topic / Subject Domain <small>Optional if Unit is set</small></span>
+              <span>Topic <small>Optional</small></span>
               <input
                 value={topic}
                 onChange={(event) => setTopic(event.target.value)}
-                placeholder="e.g. Lead Generation, Processes, or Algorithms"
+                placeholder="e.g. Algorithms or operating systems"
               />
             </label>
 
@@ -107,10 +193,10 @@ export function GenerationPage() {
                 </select>
               </label>
               <label className="field">
-                <span>Bloom's Level</span>
+                <span>Learning goal</span>
                 <select value={bloom} onChange={(event) => setBloom(event.target.value)}>
-                  <option value="remember">Remember</option>
-                  <option value="understand">Understand</option>
+                  <option value="remember">Recall</option>
+                  <option value="understand">Explain</option>
                   <option value="apply">Apply</option>
                   <option value="analyze">Analyze</option>
                   <option value="evaluate">Evaluate</option>
@@ -121,7 +207,7 @@ export function GenerationPage() {
 
             <div className="field-grid">
               <label className="field">
-                <span>Marks / Question</span>
+                <span>Marks each</span>
                 <input
                   type="number"
                   min="1"
@@ -131,7 +217,7 @@ export function GenerationPage() {
                 />
               </label>
               <label className="field">
-                <span>Count</span>
+                <span>Number of questions</span>
                 <input
                   type="number"
                   min="1"
@@ -143,9 +229,14 @@ export function GenerationPage() {
             </div>
 
             {error && <p className="form-message is-error" role="alert">{error}</p>}
+            {successMessage && <p className="form-message is-success" role="status">{successMessage}</p>}
 
             <div className="form-actions">
-              <button className="button button-primary" type="submit" disabled={isSubmitting}>
+              <button
+                className="button button-primary"
+                type="submit"
+                disabled={isSubmitting || !documentId}
+              >
                 {isSubmitting ? (
                   <>
                     <svg className="btn-icon is-spinning" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
@@ -158,14 +249,14 @@ export function GenerationPage() {
                       <line x1="4.93" y1="19.07" x2="7.76" y2="16.24"></line>
                       <line x1="16.24" y1="7.76" x2="19.07" y2="4.93"></line>
                     </svg>
-                    Generating Questions...
+                    Creating questions...
                   </>
                 ) : (
                   <>
                     <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
                       <polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"></polygon>
                     </svg>
-                    Generate Grounded Questions
+                    Create questions
                   </>
                 )}
               </button>
@@ -173,77 +264,96 @@ export function GenerationPage() {
           </form>
         </section>
 
-        {/* Right Column: Review Queue */}
+        {/* Right Column: Saved Questions */}
         <section className="content-panel library-panel review-queue-panel">
           <div className="panel-heading panel-heading-inline">
             <div>
-              <p className="eyebrow">Review & Validation</p>
-              <h2>{questions.length ? `${questions.length} Questions Generated` : "Review Queue"}</h2>
-              <p>Approve valid questions to include them in the paper builder pool.</p>
+              <p className="eyebrow">Question bank</p>
+              <h2>Saved questions</h2>
+              <p>Approved questions are ready for Paper Builder.</p>
             </div>
-            {questions.length > 0 && (
-              <span className="badge-counter">
-                {Array.from(approvedIds).filter((id) => questions.some((q) => q.id === id)).length} / {questions.length} Approved
-              </span>
-            )}
+          </div>
+
+          <div className="question-status-filters" role="group" aria-label="Filter questions">
+            <button
+              className={`question-status-filter ${questionFilter === "all" ? "is-active" : ""}`}
+              type="button"
+              aria-pressed={questionFilter === "all"}
+              onClick={() => setQuestionFilter("all")}
+            >
+              All ({questions.length})
+            </button>
+            <button
+              className={`question-status-filter ${questionFilter === "not_approved" ? "is-active" : ""}`}
+              type="button"
+              aria-pressed={questionFilter === "not_approved"}
+              onClick={() => setQuestionFilter("not_approved")}
+            >
+              Not approved ({notApprovedCount})
+            </button>
+            <button
+              className={`question-status-filter ${questionFilter === "approved" ? "is-active" : ""}`}
+              type="button"
+              aria-pressed={questionFilter === "approved"}
+              onClick={() => setQuestionFilter("approved")}
+            >
+              Approved ({approvedCount})
+            </button>
           </div>
 
           <div className="panel-scroll-body questions-scroll-body">
-            {questions.length === 0 ? (
+            {isLoadingQuestions ? (
+              <div className="table-placeholder" role="status">Loading questions...</div>
+            ) : questionListError ? (
+              <div className="table-placeholder is-error" role="alert">
+                <p>{questionListError}</p>
+                <button className="button button-secondary" type="button" onClick={() => void refreshQuestions()}>
+                  Try again
+                </button>
+              </div>
+            ) : visibleQuestions.length === 0 ? (
               <div className="empty-panel-state">
                 <svg width="40" height="40" viewBox="0 0 24 24" fill="none" stroke="#94a3b8" strokeWidth="1.5">
                   <circle cx="12" cy="12" r="10"></circle>
                   <line x1="12" y1="16" x2="12" y2="12"></line>
                   <line x1="12" y1="8" x2="12.01" y2="8"></line>
                 </svg>
-                <p>No questions generated in this session yet.</p>
-                <small>Fill in the blueprint parameters on the left and click "Generate Grounded Questions".</small>
+                <p>{questionFilter === "approved" ? "No approved questions yet." : "No questions to show."}</p>
+                <small>Create questions from a file, then approve the ones you need.</small>
               </div>
             ) : (
               <div className="question-cards-list">
-                {questions.map((question, idx) => {
-                  const isApproved = question.id !== null && approvedIds.has(question.id);
+                {visibleQuestions.map((question, idx) => {
+                  const canApprove = question.status === "pending" || question.status === "rejected";
                   const isPendingApprove = question.id === approvingId;
 
+                  const statusLabel = question.status.replace(/_/g, " ");
                   return (
-                    <article className={`question-review-card ${isApproved ? "is-approved" : ""}`} key={question.id ?? idx}>
+                    <article className={`question-review-card ${question.status === "approved" ? "is-approved" : ""}`} key={question.id}>
                       <div className="question-card-header">
                         <div className="question-tags">
-                          <span className="badge-tag tag-type">{question.type.replace(/_/g, " ")}</span>
+                          <span className="badge-tag tag-type">{question.question_type.replace(/_/g, " ")}</span>
                           <span className="badge-tag tag-marks">{question.marks} Marks</span>
                           <span className="badge-tag tag-difficulty">{question.difficulty}</span>
                           <span className="badge-tag tag-bloom">{question.bloom_level}</span>
+                          <span className={`badge-tag tag-status-${question.status}`}>{statusLabel}</span>
                           {question.source_chunk_ids && question.source_chunk_ids.length > 0 && (
                             <span className="badge-tag tag-chunk" title="Source Chunk Reference ID">
-                              Chunk #{question.source_chunk_ids.join(", ")}
+                              Source #{question.source_chunk_ids.join(", ")}
                             </span>
                           )}
                         </div>
 
-                        <button
-                          className={`button ${isApproved ? "button-approved" : "button-secondary"} btn-approve`}
-                          type="button"
-                          disabled={question.id === null || isApproved || isPendingApprove}
-                          onClick={() => void approve(question.id)}
-                        >
-                          {isApproved ? (
-                            <>
-                              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5">
-                                <polyline points="20 6 9 17 4 12"></polyline>
-                              </svg>
-                              Approved
-                            </>
-                          ) : isPendingApprove ? (
-                            "Approving..."
-                          ) : (
-                            <>
-                              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
-                                <polyline points="20 6 9 17 4 12"></polyline>
-                              </svg>
-                              Approve
-                            </>
-                          )}
-                        </button>
+                        {canApprove && (
+                          <button
+                            className="button button-secondary btn-approve"
+                            type="button"
+                            disabled={isPendingApprove}
+                            onClick={() => void approve(question.id)}
+                          >
+                            {isPendingApprove ? "Saving..." : "Approve"}
+                          </button>
+                        )}
                       </div>
 
                       <p className="question-card-text">
@@ -263,7 +373,7 @@ export function GenerationPage() {
 
                       {question.correct_answer && (
                         <div className="question-answer-box">
-                          <span className="answer-title">Answer Key / Solution:</span> {question.correct_answer}
+                          <span className="answer-title">Suggested answer:</span> {question.correct_answer}
                         </div>
                       )}
                     </article>
@@ -271,6 +381,7 @@ export function GenerationPage() {
                 })}
               </div>
             )}
+            {questionActionError && <p className="form-message is-error" role="alert">{questionActionError}</p>}
           </div>
         </section>
       </div>

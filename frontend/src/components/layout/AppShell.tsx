@@ -14,16 +14,16 @@ interface AppShellProps {
 }
 
 const healthLabels = {
-  checking: "Checking API...",
-  online: "API Online",
-  offline: "API Offline",
+  checking: "Checking connection...",
+  online: "Connected",
+  offline: "Offline",
 };
 
 const viewTitles: Record<AppView, { title: string; subtitle: string }> = {
-  dashboard: { title: "Dashboard Overview", subtitle: "System status & metrics" },
-  documents: { title: "Study Materials", subtitle: "Document ingestion & text chunking" },
-  generation: { title: "Question Bank & Generation", subtitle: "AI-grounded questions & review queue" },
-  paper: { title: "Paper Blueprint Builder", subtitle: "Constraint-based exam paper assembly & export" },
+  dashboard: { title: "Dashboard", subtitle: "Your workspace" },
+  documents: { title: "Study Materials", subtitle: "Your course files" },
+  generation: { title: "Questions", subtitle: "Create and review" },
+  paper: { title: "Paper Builder", subtitle: "Make an exam paper" },
 };
 
 export function AppShell({
@@ -50,8 +50,8 @@ export function AppShell({
             </svg>
           </div>
           <div className="brand-copy">
-            <strong>ExamForge RAG</strong>
-            <small>Question Paper Generator</small>
+            <strong>Question Paper Generator</strong>
+            <small>For faculty and reviewers</small>
           </div>
         </div>
 
@@ -98,7 +98,7 @@ export function AppShell({
                 <line x1="12" y1="16" x2="12" y2="12"></line>
                 <line x1="12" y1="8" x2="12.01" y2="8"></line>
               </svg>
-              Question Bank
+              Questions
             </span>
           </button>
 
@@ -124,18 +124,8 @@ export function AppShell({
               <span className="status-dot" aria-hidden="true" />
               {healthLabels[health]}
             </span>
-            <span className="sidebar-hint">RAG Engine v1.0</span>
+            <span className="sidebar-hint">Workspace status</span>
           </div>
-          {onLogout && (
-            <button className="sidebar-logout-btn" type="button" onClick={onLogout} title="Sign out">
-              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
-                <path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"></path>
-                <polyline points="16 17 21 12 16 7"></polyline>
-                <line x1="21" y1="12" x2="9" y2="12"></line>
-              </svg>
-              Sign Out
-            </button>
-          )}
         </div>
       </aside>
 
@@ -152,6 +142,7 @@ export function AppShell({
               type="button"
               onClick={onRefresh}
               disabled={isRefreshing}
+              aria-label={isRefreshing ? "Refreshing workspace" : "Refresh workspace"}
               title="Refresh Workspace"
             >
               <svg className={`btn-icon ${isRefreshing ? "is-spinning" : ""}`} width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
@@ -167,6 +158,7 @@ export function AppShell({
                 className="button button-logout topbar-logout-btn"
                 type="button"
                 onClick={onLogout}
+                aria-label="Sign out"
                 title="Logout from account"
               >
                 <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">

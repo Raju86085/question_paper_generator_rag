@@ -52,7 +52,7 @@ export async function apiRequest<T>(path: string, init: RequestInit = {}): Promi
       },
     });
   } catch {
-    throw new ApiError("The API could not be reached. Check that the FastAPI server is running.");
+    throw new ApiError("Can't connect to the server. Check that the backend is running.");
   }
 
   const contentType = response.headers.get("content-type") || "";

@@ -41,6 +41,60 @@ def test_generate_questions_uses_ready_chunks(client: TestClient, db_session) ->
     assert question["source_chunk_ids"] == [1]
 
 
+def test_generate_questions_uses_only_the_selected_document(client: TestClient, db_session) -> None:
+    selected_document = Document(
+        filename="mechanics.pdf",
+        status=DocumentStatus.READY,
+    )
+    other_document = Document(
+        filename="biology.pdf",
+        status=DocumentStatus.READY,
+    )
+    db_session.add_all([selected_document, other_document])
+    db_session.flush()
+    selected_chunk = Chunk(
+        document_id=selected_document.id,
+        index=0,
+        text="Newton's first law describes how an object moves unless a force acts on it.",
+    )
+    db_session.add_all(
+        [
+            selected_chunk,
+            Chunk(
+                document_id=other_document.id,
+                index=0,
+                text="Photosynthesis is the process plants use to convert sunlight into energy.",
+            ),
+        ]
+    )
+    db_session.commit()
+
+    response = client.post(
+        "/api/generate",
+        json={"document_id": selected_document.id, "count": 1},
+    )
+
+    assert response.status_code == 200
+    assert response.json()["questions"][0]["source_chunk_ids"] == [selected_chunk.id]
+
+
+def test_generate_questions_rejects_a_document_that_is_not_ready(client: TestClient, db_session) -> None:
+    document = Document(
+        filename="processing.pdf",
+        status=DocumentStatus.PROCESSING,
+    )
+    db_session.add(document)
+    db_session.commit()
+
+    response = client.post(
+        "/api/generate",
+        json={"document_id": document.id},
+    )
+
+    assert response.status_code == 409
+    assert response.json()["detail"] == "Study material is not ready yet."
+
+
 def test_generate_requires_unit_or_topic(client: TestClient) -> None:
     response = client.post("/api/generate", json={})
 

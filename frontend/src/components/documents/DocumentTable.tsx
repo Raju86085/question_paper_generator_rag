@@ -60,7 +60,7 @@ export function DocumentTable({ documents, error, isLoading, onRetry }: Document
     return (
       <div className="table-placeholder">
         <strong>No study materials yet</strong>
-        <p>Use the upload form to add the first source for this workspace.</p>
+        <p>Upload a file to get started.</p>
       </div>
     );
   }
@@ -70,11 +70,11 @@ export function DocumentTable({ documents, error, isLoading, onRetry }: Document
       <table className="document-table">
         <thead>
           <tr>
-            <th scope="col">Document</th>
-            <th scope="col">Context</th>
-            <th scope="col">Source</th>
+            <th scope="col">File</th>
+            <th scope="col">Subject / Unit</th>
+            <th scope="col">Type</th>
             <th scope="col">Status</th>
-            <th scope="col">Submitted</th>
+            <th scope="col">Uploaded</th>
           </tr>
         </thead>
         <tbody>

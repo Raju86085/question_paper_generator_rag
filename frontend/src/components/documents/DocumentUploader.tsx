@@ -96,8 +96,8 @@ export function DocumentUploader({ onUploaded }: DocumentUploaderProps) {
       await onUploaded(result);
       setSuccess(
         result.status === "processing"
-          ? "Upload received! Extraction & chunking has started in the background."
-          : "Study material uploaded and ready.",
+          ? "Upload complete. Your file is being prepared."
+          : "Study material uploaded and ready to use.",
       );
       setFile(null);
       setSubjectId("");
@@ -120,9 +120,9 @@ export function DocumentUploader({ onUploaded }: DocumentUploaderProps) {
     <section className="content-panel upload-panel" aria-labelledby="upload-title">
       <div className="panel-heading">
         <div>
-          <p className="eyebrow">New Source</p>
-          <h2 id="upload-title">Add Study Material</h2>
-          <p>Upload a source and set metadata for retrieval.</p>
+          <p className="eyebrow">Add a file</p>
+          <h2 id="upload-title">Upload study material</h2>
+          <p>Add notes, books, or a syllabus.</p>
         </div>
       </div>
 
@@ -171,8 +171,8 @@ export function DocumentUploader({ onUploaded }: DocumentUploaderProps) {
                 <polyline points="17 8 12 3 7 8"></polyline>
                 <line x1="12" y1="3" x2="12" y2="15"></line>
               </svg>
-              <strong>Drag and drop file here</strong>
-              <span>PDF, DOCX, or PPTX up to 25 MB</span>
+              <strong>Drop a file here or browse</strong>
+              <span>PDF, Word, or PowerPoint · up to 25 MB</span>
               <button
                 className="button button-secondary"
                 type="button"
@@ -209,7 +209,7 @@ export function DocumentUploader({ onUploaded }: DocumentUploaderProps) {
         </div>
 
         <label className="field">
-          <span>Source Type</span>
+          <span>Material type</span>
           <select value={sourceType} onChange={(event) => setSourceType(event.target.value)}>
             <option value="notes">Class notes</option>
             <option value="textbook">Textbook</option>

@@ -46,15 +46,15 @@ export function PaperBuilderPage({ onOpenQuestionBank }: PaperBuilderPageProps) 
         <section className="content-panel upload-panel" aria-labelledby="blueprint-title">
           <div className="panel-heading">
             <div>
-              <p className="eyebrow">Assessment Design</p>
-              <h2 id="blueprint-title">Paper Blueprint Constraints</h2>
-              <p>Configure marks, question type distribution, and syllabus unit weightage.</p>
+              <p className="eyebrow">Paper settings</p>
+              <h2 id="blueprint-title">Paper details</h2>
+              <p>Choose a unit, marks, and question types.</p>
             </div>
           </div>
 
           <form className="upload-form" onSubmit={submit}>
             <label className="field">
-              <span>Target Unit</span>
+              <span>Unit</span>
               <input
                 value={unit}
                 onChange={(event) => setUnit(event.target.value)}
@@ -64,7 +64,7 @@ export function PaperBuilderPage({ onOpenQuestionBank }: PaperBuilderPageProps) 
             </label>
 
             <label className="field">
-              <span>Total Marks Target</span>
+              <span>Total marks</span>
               <input
                 type="number"
                 min="1"
@@ -76,7 +76,7 @@ export function PaperBuilderPage({ onOpenQuestionBank }: PaperBuilderPageProps) 
             </label>
 
             <div className="blueprint-distribution-box">
-              <span className="box-title">Question Type Counts</span>
+              <span className="box-title">Questions by type</span>
               <div className="field-grid">
                 <label className="field">
                   <span>MCQ Questions</span>
@@ -101,7 +101,7 @@ export function PaperBuilderPage({ onOpenQuestionBank }: PaperBuilderPageProps) 
               </div>
 
               <label className="field" style={{ marginTop: "12px" }}>
-                <span>Long Answer / Essay</span>
+                <span>Long answer</span>
                 <input
                   type="number"
                   min="0"
@@ -122,7 +122,7 @@ export function PaperBuilderPage({ onOpenQuestionBank }: PaperBuilderPageProps) 
                       <circle cx="12" cy="12" r="10"></circle>
                       <polyline points="12 6 12 12 16 14"></polyline>
                     </svg>
-                    Solving Blueprint...
+                    Preparing preview...
                   </>
                 ) : (
                   <>
@@ -131,7 +131,7 @@ export function PaperBuilderPage({ onOpenQuestionBank }: PaperBuilderPageProps) 
                       <path d="M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2"></path>
                       <rect x="6" y="14" width="12" height="8"></rect>
                     </svg>
-                    Assemble Question Paper
+                    Preview question paper
                   </>
                 )}
               </button>
@@ -143,12 +143,12 @@ export function PaperBuilderPage({ onOpenQuestionBank }: PaperBuilderPageProps) 
         <section className="content-panel library-panel assembled-paper-panel">
           <div className="panel-heading panel-heading-inline">
             <div>
-              <p className="eyebrow">Exam Output</p>
-              <h2>{paper ? `Exam Paper #${paper.paper_id}` : "Assembled Paper Preview"}</h2>
+              <p className="eyebrow">Preview</p>
+              <h2>{paper ? `Question paper #${paper.paper_id}` : "Your paper"}</h2>
               <p>
                 {paper
                   ? `${paper.total_marks} Total Marks • ${paper.questions.length} Questions Selected`
-                  : "Assemble a blueprint to generate a preview and export."}
+                  : "Build a paper to preview or download."}
               </p>
             </div>
             {paper && (
@@ -165,7 +165,7 @@ export function PaperBuilderPage({ onOpenQuestionBank }: PaperBuilderPageProps) 
                     <polyline points="7 10 12 15 17 10"></polyline>
                     <line x1="12" y1="15" x2="12" y2="3"></line>
                   </svg>
-                  Export PDF
+                  Download PDF
                 </a>
                 <a
                   className="button button-export-docx"
@@ -179,7 +179,7 @@ export function PaperBuilderPage({ onOpenQuestionBank }: PaperBuilderPageProps) 
                     <polyline points="7 10 12 15 17 10"></polyline>
                     <line x1="12" y1="15" x2="12" y2="3"></line>
                   </svg>
-                  Export DOCX
+                  Download Word
                 </a>
               </div>
             )}
@@ -194,11 +194,11 @@ export function PaperBuilderPage({ onOpenQuestionBank }: PaperBuilderPageProps) 
                   <line x1="16" y1="13" x2="8" y2="13"></line>
                   <line x1="16" y1="17" x2="8" y2="17"></line>
                 </svg>
-                <p>No paper assembled yet.</p>
-                <small>Requires approved questions in the question bank pool.</small>
+                <p>No paper yet.</p>
+                <small>Create and approve questions first.</small>
                 {onOpenQuestionBank && (
                   <button className="button button-secondary" type="button" onClick={onOpenQuestionBank}>
-                    Open Question Bank
+                    Review questions
                   </button>
                 )}
               </div>
@@ -206,7 +206,7 @@ export function PaperBuilderPage({ onOpenQuestionBank }: PaperBuilderPageProps) 
               <div className="assembled-paper-sheet">
                 {paper.warnings && paper.warnings.length > 0 && (
                   <div className="paper-warnings-box">
-                    <strong>Blueprint Notice:</strong>
+                    <strong>Note:</strong>
                     <ul>
                       {paper.warnings.map((warning, idx) => (
                         <li key={idx}>{warning}</li>

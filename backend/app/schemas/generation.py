@@ -9,6 +9,7 @@ BloomLevel = Literal["remember", "understand", "apply", "analyze", "evaluate", "
 
 
 class GenerationRequest(BaseModel):
+    document_id: int | None = Field(default=None, ge=1)
     subject_id: int | None = Field(default=None, ge=1)
     unit: str | None = Field(default=None, min_length=1, max_length=255)
     topic: str | None = Field(default=None, min_length=2, max_length=500)
@@ -20,8 +21,8 @@ class GenerationRequest(BaseModel):
 
     @model_validator(mode="after")
     def require_scope(self) -> "GenerationRequest":
-        if not self.unit and not self.topic:
-            raise ValueError("unit or topic is required")
+        if not self.document_id and not self.unit and not self.topic:
+            raise ValueError("document_id, unit, or topic is required")
         return self
 
 

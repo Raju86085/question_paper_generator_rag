@@ -94,7 +94,9 @@ export default function App() {
           onRetry={() => void refreshWorkspace()}
           onUploaded={handleUploaded}
         />
-      ) : activeView === "generation" ? <GenerationPage /> : <PaperBuilderPage onOpenQuestionBank={() => setActiveView("generation")} />}
+      ) : activeView === "generation" ? (
+        <GenerationPage documents={documents} />
+      ) : <PaperBuilderPage onOpenQuestionBank={() => setActiveView("generation")} />}
     </AppShell>
   );
 }

@@ -12,7 +12,7 @@ interface DocumentsPageProps {
 }
 
 const statusOptions: Array<{ value: "all" | DocumentStatus; label: string }> = [
-  { value: "all", label: "All Statuses" },
+  { value: "all", label: "Any status" },
   { value: "uploaded", label: "Uploaded" },
   { value: "processing", label: "Processing" },
   { value: "ready", label: "Ready" },
@@ -53,8 +53,8 @@ export function DocumentsPage({
         <section className="content-panel library-panel" aria-labelledby="library-title">
           <div className="panel-heading panel-heading-inline">
             <div>
-              <p className="eyebrow">Indexed Materials</p>
-              <h2 id="library-title">Study Materials Repository</h2>
+              <p className="eyebrow">Your files</p>
+              <h2 id="library-title">Study materials</h2>
             </div>
             <span className="badge-counter">{filteredDocuments.length} files</span>
           </div>
@@ -70,7 +70,7 @@ export function DocumentsPage({
                 className="search-input"
                 value={search}
                 onChange={(event) => setSearch(event.target.value)}
-                placeholder="Filter by filename, subject, or unit..."
+                placeholder="Search by file, subject, or unit..."
               />
             </div>
             <select

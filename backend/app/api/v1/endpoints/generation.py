@@ -16,11 +16,21 @@ router = APIRouter(tags=["generation"])
 
 @router.post("/generate", response_model=GenerationResponse, summary="Generate grounded questions")
 def generate(payload: GenerationRequest, db: Session = Depends(get_db)) -> GenerationResponse:
+    if payload.document_id is not None:
+        document = db.get(Document, payload.document_id)
+        if document is None:
+            raise HTTPException(status_code=404, detail="Study material not found.")
+        if document.status != DocumentStatus.READY:
+            raise HTTPException(status_code=409, detail="Study material is not ready yet.")
+
     base_statement = (
         select(Chunk)
         .join(Document, Chunk.document_id == Document.id)
         .where(Document.status == DocumentStatus.READY)
     )
+    if payload.document_id is not None:
+        base_statement = base_statement.where(Document.id == payload.document_id)
+
     statement = base_statement
     if payload.subject_id is not None:
         statement = statement.where(Document.subject_id == payload.subject_id)

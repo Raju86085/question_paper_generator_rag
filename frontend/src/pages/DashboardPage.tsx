@@ -24,12 +24,9 @@ export function DashboardPage({
       {/* Banner / Hero */}
       <section className="dashboard-hero-card">
         <div className="dashboard-hero-content">
-          <span className="hero-pill-badge">RAG Knowledge Engine</span>
-          <h2>Automated & Grounded Question Paper System</h2>
-          <p>
-            Upload study materials (PDF, DOCX, PPTX), automatically parse text chunks,
-            and generate high-quality syllabus-grounded exam papers using AI and hybrid retrieval.
-          </p>
+          <span className="hero-pill-badge">Your workspace</span>
+          <h2>Create a question paper</h2>
+          <p>Upload files, create questions, and download a paper.</p>
           <div className="dashboard-hero-actions">
             <button className="button button-primary" type="button" onClick={onOpenDocuments}>
               <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
@@ -50,8 +47,8 @@ export function DashboardPage({
         <section className="content-panel recent-panel" aria-labelledby="recent-title">
           <div className="panel-heading panel-heading-inline">
             <div>
-              <p className="eyebrow">Indexed Materials</p>
-              <h2 id="recent-title">Recent Study Materials</h2>
+              <p className="eyebrow">Recently added</p>
+              <h2 id="recent-title">Study Materials</h2>
             </div>
             <button className="text-button" type="button" onClick={onOpenDocuments}>
               View all materials &rarr;
@@ -68,7 +65,7 @@ export function DashboardPage({
                   <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"></path>
                   <polyline points="14 2 14 8 20 8"></polyline>
                 </svg>
-                <p>No study materials uploaded yet.</p>
+                <p>No files yet.</p>
                 <button className="button button-secondary" type="button" onClick={onOpenDocuments}>
                   Add your first document
                 </button>
@@ -95,8 +92,8 @@ export function DashboardPage({
         <section className="content-panel workflow-panel" aria-labelledby="workflow-title">
           <div className="panel-heading">
             <div>
-              <p className="eyebrow">Pipeline Architecture</p>
-              <h2 id="workflow-title">End-to-End Workflow</h2>
+              <p className="eyebrow">Four simple steps</p>
+              <h2 id="workflow-title">How it works</h2>
             </div>
           </div>
           <div className="panel-scroll-body">
@@ -104,29 +101,29 @@ export function DashboardPage({
               <li className={documents.length > 0 ? "is-complete" : ""}>
                 <span className="workflow-step-num">1</span>
                 <div>
-                  <strong>Document Parsing & Ingestion</strong>
-                  <small>Extract and clean raw text from PDF, DOCX, and PPTX lecture notes.</small>
+                  <strong>Upload course materials</strong>
+                  <small>Add PDF, Word, or PowerPoint files.</small>
                 </div>
               </li>
               <li className={ready > 0 ? "is-complete" : ""}>
                 <span className="workflow-step-num">2</span>
                 <div>
-                  <strong>Smart Chunking & Hybrid Indexing</strong>
-                  <small>Sentence-boundary chunking with dense vector + TF-IDF sparse retrieval.</small>
+                  <strong>Create questions</strong>
+                  <small>Create questions from your files.</small>
                 </div>
               </li>
               <li className="is-active-step">
                 <span className="workflow-step-num">3</span>
                 <div>
-                  <strong>Grounded Question Generation</strong>
-                  <small>Generate MCQs, short answers, & long answers with strict source citations.</small>
+                  <strong>Review questions</strong>
+                  <small>Approve questions for your paper.</small>
                 </div>
               </li>
               <li>
                 <span className="workflow-step-num">4</span>
                 <div>
-                  <strong>Blueprint Paper Assembly & Export</strong>
-                  <small>Greedy blueprint constraint solving with 1-click PDF/DOCX downloads.</small>
+                  <strong>Build your paper</strong>
+                  <small>Choose questions and download your paper.</small>
                 </div>
               </li>
             </ol>

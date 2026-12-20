@@ -13,6 +13,7 @@ export interface GeneratedQuestion {
 }
 
 export interface GenerateQuestionInput {
+  document_id: number;
   subject_id?: number;
   unit?: string;
   topic?: string;
@@ -29,8 +30,4 @@ export function generateQuestions(input: GenerateQuestionInput) {
     headers: { "Content-Type": "application/json" },
     body: JSON.stringify(input),
   });
-}
-
-export function approveQuestion(questionId: number) {
-  return apiRequest<GeneratedQuestion>(`/questions/${questionId}/approve`, { method: "POST" });
 }

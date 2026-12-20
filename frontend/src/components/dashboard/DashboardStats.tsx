@@ -8,10 +8,9 @@ interface DashboardStatsProps {
 export function DashboardStats({ total, ready, processing, failed }: DashboardStatsProps) {
   const stats = [
     {
-      label: "Total Sources",
+      label: "Study materials",
       value: total,
-      note: "Uploaded documents",
-      badge: "Total",
+      note: "All uploaded files",
       type: "neutral",
       icon: (
         <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
@@ -21,10 +20,9 @@ export function DashboardStats({ total, ready, processing, failed }: DashboardSt
       ),
     },
     {
-      label: "Indexed & Ready",
+      label: "Ready to use",
       value: ready,
-      note: "Ready for retrieval & RAG",
-      badge: "Active",
+      note: "Available for questions",
       type: "success",
       icon: (
         <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
@@ -35,8 +33,7 @@ export function DashboardStats({ total, ready, processing, failed }: DashboardSt
     {
       label: "Processing",
       value: processing,
-      note: "Chunking & embedding",
-      badge: "Queue",
+      note: "Files being prepared",
       type: "warning",
       icon: (
         <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
@@ -46,10 +43,9 @@ export function DashboardStats({ total, ready, processing, failed }: DashboardSt
       ),
     },
     {
-      label: "Extraction Issues",
+      label: "Needs attention",
       value: failed,
-      note: "Needs attention",
-      badge: "Issues",
+      note: "Files that could not be read",
       type: "danger",
       icon: (
         <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
@@ -67,7 +63,6 @@ export function DashboardStats({ total, ready, processing, failed }: DashboardSt
         <article className={`stat-card stat-card-${stat.type}`} key={stat.label}>
           <div className="stat-card-top">
             <span className="stat-icon-wrap">{stat.icon}</span>
-            <span className={`stat-badge stat-badge-${stat.type}`}>{stat.badge}</span>
           </div>
           <strong className="stat-value">{stat.value}</strong>
           <p className="stat-label">{stat.label}</p>
